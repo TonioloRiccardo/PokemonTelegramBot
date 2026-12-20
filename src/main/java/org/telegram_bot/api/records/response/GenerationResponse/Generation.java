@@ -1,4 +1,4 @@
-package org.telegram_bot.records.GenerationResponse;
+package org.telegram_bot.api.records.response.GenerationResponse;
 
 public record Generation(int id) {
     @Override

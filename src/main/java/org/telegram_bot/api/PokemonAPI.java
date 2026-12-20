@@ -1,10 +1,11 @@
-package org.telegram_bot;
+package org.telegram_bot.api;
 
 import com.google.gson.Gson;
-import org.telegram_bot.records.GenerationResponse.Generation;
-import org.telegram_bot.records.Pokemon;
-import org.telegram_bot.records.PokemonResponse.PokemonResponse;
-import org.telegram_bot.records.SpeciesResponse.SpeciesResponse;
+import org.telegram_bot.api.records.finals.Descriptions;
+import org.telegram_bot.api.records.response.GenerationResponse.Generation;
+import org.telegram_bot.api.records.finals.Pokemon;
+import org.telegram_bot.api.records.response.PokemonResponse.PokemonResponse;
+import org.telegram_bot.api.records.response.SpeciesResponse.SpeciesResponse;
 
 import java.io.IOException;
 import java.net.URI;
@@ -43,14 +44,15 @@ public class PokemonAPI {
 
         long requestEnd = System.nanoTime();
         long elapsedTime = (requestEnd - requestStart) / 1_000_000;
-        IO.println("Request time: " + elapsedTime + " ms");
+        IO.println("Request time: " + elapsedTime + " ms \t" + pokemonResponse.name());
 
         return new Pokemon(
                 pokemonResponse.id(),
                 pokemonResponse.name(),
                 pokemonResponse.types(),
                 generationResponse,
-                pokemonResponse.sprites()
+                pokemonResponse.sprites(),
+                new Descriptions(speciesResponse.getItalianDescriptions())
         );
     }
 
@@ -78,5 +80,9 @@ public class PokemonAPI {
 
     private Callable<Generation> apiGenerationRequest(String genName) throws URISyntaxException, IOException, InterruptedException {
         return () -> gson.fromJson(makeApiCall("generation/", genName), Generation.class);
+    }
+
+    public void shutdown() {
+        threadPool.shutdown();
     }
 }

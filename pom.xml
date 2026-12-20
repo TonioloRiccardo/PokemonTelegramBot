@@ -27,6 +27,7 @@
             <version>10.3.0</version>
         </dependency>
 
+        <!-- Per usare l'env -->
         <dependency>
             <groupId>io.github.cdimascio</groupId>
             <artifactId>dotenv-java</artifactId>
@@ -39,10 +40,18 @@
             <version>2.0.16</version>
         </dependency>
 
+        <!-- Per mappare i json -->
         <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>
             <version>2.15.0</version>
+        </dependency>
+
+        <!-- Per formattare i testi -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-lang3</artifactId>
+            <version>3.17.0</version>
         </dependency>
     </dependencies>
 

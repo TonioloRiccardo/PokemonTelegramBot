@@ -1,6 +1,4 @@
-package org.telegram_bot.records.PokemonResponse;
-
-import org.telegram_bot.records.SpeciesResponse.Generation;
+package org.telegram_bot.api.records.response.PokemonResponse;
 
 import java.util.List;
 

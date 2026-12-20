@@ -1,4 +1,4 @@
-package org.telegram_bot;
+package org.telegram_bot.configuration;
 
 import io.github.cdimascio.dotenv.Dotenv;
 

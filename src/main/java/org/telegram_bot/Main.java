@@ -1,8 +1,9 @@
 package org.telegram_bot;
 
-import io.github.cdimascio.dotenv.Dotenv;
 import org.telegram.telegrambots.longpolling.TelegramBotsLongPollingApplication;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
+import org.telegram_bot.bot.TelegramBot;
+import org.telegram_bot.configuration.ConfigurationManager;
 
 public class Main {
     static void main() {
