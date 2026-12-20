@@ -1,7 +1,10 @@
 package org.telegram_bot;
 
 import com.google.gson.Gson;
+import org.telegram_bot.records.GenerationResponse.Generation;
 import org.telegram_bot.records.Pokemon;
+import org.telegram_bot.records.PokemonResponse.PokemonResponse;
+import org.telegram_bot.records.SpeciesResponse.SpeciesResponse;
 
 import java.io.IOException;
 import java.net.URI;
@@ -19,9 +22,32 @@ public class API {
     }
 
     public Pokemon getPokemonByName(String name) throws InterruptedException, URISyntaxException, IOException {
+
+        long requestStart = System.nanoTime();
+
+        PokemonResponse pokemonResponse = apiPokemonRequest(name);
+
+        SpeciesResponse speciesResponse = apiSpeciesRequest(name);
+
+        Generation generationResponse = apiGenerationRequest(speciesResponse.generation().name());
+
+        long requestEnd = System.nanoTime();
+        long elapsedTime = (requestEnd - requestStart) / 1_000_000;
+        IO.println("Request time: " + elapsedTime + " ms");
+
+        return new Pokemon(
+                pokemonResponse.id(),
+                pokemonResponse.name(),
+                pokemonResponse.types(),
+                generationResponse,
+                pokemonResponse.sprites()
+        );
+    }
+
+    private String makeApiCall(String apiDestination, String requestedName) throws URISyntaxException, IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
                 .GET()
-                .uri(new URI(BASE_URL + "pokemon/" + name))
+                .uri(new URI(BASE_URL + apiDestination + requestedName))
                 .build();
 
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
@@ -29,8 +55,21 @@ public class API {
         if(response.statusCode() != 200)
             throw new RuntimeException("Error " + response.statusCode() + "\n");
 
-        Gson gson = new Gson();
+        return response.body();
+    }
 
-        return gson.fromJson(response.body(), Pokemon.class);
+    private PokemonResponse apiPokemonRequest(String pokemonName) throws URISyntaxException, IOException, InterruptedException {
+        Gson gson = new Gson();
+        return gson.fromJson(makeApiCall("pokemon/", pokemonName), PokemonResponse.class);
+    }
+
+    private SpeciesResponse apiSpeciesRequest(String pokemonName) throws URISyntaxException, IOException, InterruptedException {
+        Gson gson = new Gson();
+        return  gson.fromJson(makeApiCall("pokemon-species/", pokemonName), SpeciesResponse.class);
+    }
+
+    private Generation apiGenerationRequest(String genName) throws URISyntaxException, IOException, InterruptedException {
+        Gson gson = new Gson();
+        return gson.fromJson(makeApiCall("generation/", genName), Generation.class);
     }
 }
