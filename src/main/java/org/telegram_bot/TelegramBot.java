@@ -9,14 +9,14 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 import org.telegram_bot.records.Pokemon;
-import org.telegram_bot.records.PokemonResponse.PokemonResponse;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.util.concurrent.ExecutionException;
 
 public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
     TelegramClient telegramClient = new OkHttpTelegramClient(ConfigurationManager.getInstance().getBotToken());
-    API api = new API();
+    PokemonAPI api = new PokemonAPI();
 
     @Override
     public void consume(Update update) {
@@ -28,7 +28,7 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
                 Pokemon pokemon = api.getPokemonByName(update.getMessage().getText());
                 sendImageFromUrl(pokemon.sprites().other().home().front_default(), String.valueOf(update.getMessage().getChatId()));
                 text = pokemon.toString();
-            } catch (RuntimeException | InterruptedException | URISyntaxException | IOException e) {
+            } catch (RuntimeException | InterruptedException | URISyntaxException | IOException | ExecutionException e) {
                 IO.println(e);
                 text = "Il pokemon non esiste";
             }
@@ -55,5 +55,11 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
         } catch (TelegramApiException e) {
             e.printStackTrace();
         }
+    }
+
+    public void shutdown() {
+        IO.println("Spegnimento bot...");
+        api.threadPool.shutdown();
+        IO.println("Bot spento");
     }
 }
