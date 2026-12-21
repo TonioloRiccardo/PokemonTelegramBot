@@ -30,11 +30,11 @@ public class PokemonAPI {
 
         long requestStart = System.nanoTime();
 
-        Future<PokemonResponse> _fPokemonResponse = threadPool.submit(apiPokemonRequest(name));
         Future<SpeciesResponse> _fSpeciesResponse = threadPool.submit(apiSpeciesRequest(name));
 
         SpeciesResponse speciesResponse = _fSpeciesResponse.get();
 
+        Future<PokemonResponse> _fPokemonResponse = threadPool.submit(apiPokemonRequest(speciesResponse.id()));
         Future<Generation> _fGenerationResponse = threadPool.submit(
                 apiGenerationRequest(speciesResponse.generation().name())
         );
@@ -44,11 +44,11 @@ public class PokemonAPI {
 
         long requestEnd = System.nanoTime();
         long elapsedTime = (requestEnd - requestStart) / 1_000_000;
-        IO.println("Request time: " + elapsedTime + " ms \t" + pokemonResponse.name());
+        IO.println("Request time: " + elapsedTime + " ms \t" + speciesResponse.name());
 
         return new Pokemon(
-                pokemonResponse.id(),
-                pokemonResponse.name(),
+                speciesResponse.id(),
+                speciesResponse.name(),
                 pokemonResponse.types(),
                 generationResponse,
                 pokemonResponse.sprites(),
@@ -70,12 +70,12 @@ public class PokemonAPI {
         return response.body();
     }
 
-    private Callable<PokemonResponse> apiPokemonRequest(String pokemonName) throws URISyntaxException, IOException, InterruptedException {
-        return () -> gson.fromJson(makeApiCall("pokemon/", pokemonName), PokemonResponse.class);
-    }
-
     private Callable<SpeciesResponse> apiSpeciesRequest(String pokemonName) throws URISyntaxException, IOException, InterruptedException {
         return () -> gson.fromJson(makeApiCall("pokemon-species/", pokemonName), SpeciesResponse.class);
+    }
+
+    private Callable<PokemonResponse> apiPokemonRequest(int pokemonId) throws URISyntaxException, IOException, InterruptedException {
+        return () -> gson.fromJson(makeApiCall("pokemon/", String.valueOf(pokemonId)), PokemonResponse.class);
     }
 
     private Callable<Generation> apiGenerationRequest(String genName) throws URISyntaxException, IOException, InterruptedException {
