@@ -8,7 +8,7 @@ import org.telegram_bot.api.records.response.SpeciesResponse.FlavorTextEntry;
 
 import java.util.List;
 
-public record Pokemon(int id, String name, List<Types> types, Generation generation, Sprites sprites, Descriptions descriptions) {
+public record Pokemon(int id, String name, List<Types> types, Generation generation, String sprite_url, Descriptions descriptions) {
     @Override
     public String toString() {
 

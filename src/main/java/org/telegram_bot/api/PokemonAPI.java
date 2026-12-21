@@ -16,13 +16,22 @@ import java.net.http.HttpResponse;
 import java.util.concurrent.*;
 
 public class PokemonAPI {
+    private static PokemonAPI instance;
+
+    public static PokemonAPI getInstance() {
+        if(instance == null) {
+            instance = new PokemonAPI();
+        }
+        return instance;
+    }
+
     private final String BASE_URL = "https://pokeapi.co/api/v2/";
     private HttpClient client;
     ExecutorService threadPool = Executors.newVirtualThreadPerTaskExecutor();
 
     private static Gson gson = new Gson();
 
-    public PokemonAPI() {
+    private PokemonAPI() {
         this.client = HttpClient.newHttpClient();
     }
 
@@ -51,7 +60,7 @@ public class PokemonAPI {
                 speciesResponse.name(),
                 pokemonResponse.types(),
                 generationResponse,
-                pokemonResponse.sprites(),
+                pokemonResponse.sprites().other().home().front_default(),
                 new Descriptions(speciesResponse.getItalianDescriptions())
         );
     }
