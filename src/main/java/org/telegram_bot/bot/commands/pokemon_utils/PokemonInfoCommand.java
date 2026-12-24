@@ -1,10 +1,13 @@
-package org.telegram_bot.bot.commands;
+package org.telegram_bot.bot.commands.pokemon_utils;
 
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 import org.telegram_bot.api.PokemonAPI;
 import org.telegram_bot.api.records.finals.Pokemon;
+import org.telegram_bot.bot.commands.base.Command;
+import org.telegram_bot.bot.commands.base.CommandParam;
+import org.telegram_bot.bot.commands.base.CommandsManager;
 import org.telegram_bot.bot.exceptions.MissingArgumentExeption;
 import org.telegram_bot.bot.helpers.BotHelper;
 
@@ -21,6 +24,8 @@ public class PokemonInfoCommand extends Command {
 
     private final PokemonAPI api = PokemonAPI.getInstance();
 
+    private static final String WAIT_POKEMON = "wait_pokemon";
+
     @Override
     public void run(TelegramClient telegramClient, Update update, String[] args) throws TelegramApiException {
         long chatId = update.getMessage().getChatId();
@@ -28,8 +33,9 @@ public class PokemonInfoCommand extends Command {
         BotHelper botHelper = new BotHelper(telegramClient, chatId);
 
         if(args.length <= 0) {
-            System.err.println(new MissingArgumentExeption(commandPhrase));
-            botHelper.sendMessage("Devi inserire un pokemon da cercare (nome/id)");
+            IO.println(new MissingArgumentExeption(commandPhrase));
+            botHelper.sendMessage("Inserisci un pokemon da cercare (nome/id)");
+            CommandsManager.addPendingCommands(update.getMessage().getChatId(), commandPhrase, WAIT_POKEMON);
             return;
         }
 
@@ -43,6 +49,13 @@ public class PokemonInfoCommand extends Command {
             System.err.println(e);
 
             botHelper.sendMessage("Il pokemon non esiste");
+        }
+    }
+
+    @Override
+    public void runPending(TelegramClient telegramClient, Update update, String action, String[] input) throws TelegramApiException {
+        if (WAIT_POKEMON.equals(action)) {
+            run(telegramClient, update, input);
         }
     }
 

@@ -1,16 +1,17 @@
-package org.telegram_bot.bot.commands;
+package org.telegram_bot.bot.commands.utils;
 
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
+import org.telegram_bot.bot.commands.base.Command;
+import org.telegram_bot.bot.commands.base.CommandParam;
+import org.telegram_bot.bot.commands.base.CommandsManager;
 import org.telegram_bot.bot.helpers.BotHelper;
 
-import java.lang.reflect.Array;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-public class HelpCommand extends Command{
+public class HelpCommand extends Command {
     CommandsManager commandsManager;
 
     public HelpCommand(CommandsManager commandsManager) {

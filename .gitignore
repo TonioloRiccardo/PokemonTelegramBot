@@ -42,6 +42,8 @@ build/
 .env
 .env.local
 
+# Database
+database.db
 # Cartelle di build e IDE
 target/
 .idea/

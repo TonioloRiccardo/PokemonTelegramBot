@@ -1,4 +1,4 @@
-package org.telegram_bot.bot.commands;
+package org.telegram_bot.bot.commands.base;
 
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
@@ -14,6 +14,10 @@ public abstract class Command {
     }
 
     public abstract void run(TelegramClient telegramClient, Update update, String[] args) throws TelegramApiException;
+
+    public void runCallback(TelegramClient telegramClient, Update update, String callbackCommand) throws TelegramApiException {}
+
+    public void runPending(TelegramClient telegramClient, Update update, String action, String[] args) throws TelegramApiException {}
 
     public abstract String description();
 
@@ -45,6 +49,10 @@ public abstract class Command {
         }
 
         return sb.toString();
+    }
+
+    public String inlineMarkupCallback(String callback) {
+        return commandPhrase + " " + callback;
     }
 
 }

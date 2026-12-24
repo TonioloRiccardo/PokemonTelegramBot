@@ -1,0 +1,100 @@
+package org.telegram_bot.bot.commands.base;
+
+import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
+import org.telegram.telegrambots.meta.api.objects.Update;
+import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
+import org.telegram.telegrambots.meta.generics.TelegramClient;
+import org.telegram_bot.bot.commands.pokemon_user.CreateUserCommand;
+import org.telegram_bot.bot.commands.pokemon_user.EditUserCommand;
+import org.telegram_bot.bot.commands.utils.HelpCommand;
+import org.telegram_bot.bot.commands.pokemon_utils.PokemonInfoCommand;
+import org.telegram_bot.bot.helpers.BotHelper;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
+public class CommandsManager {
+    private final Map<String, Command> commands = new HashMap<>();
+    private final TelegramClient telegramClient;
+
+    private static Map<Long, CommandAction> pendingCommands = new HashMap<>();
+
+    public CommandsManager(TelegramClient telegramClient) {
+        this.telegramClient = telegramClient;
+
+        // Registri i comandi una volta sola
+        registerCommand(new HelpCommand(this));
+        registerCommand(new PokemonInfoCommand());
+        registerCommand(new CreateUserCommand());
+        registerCommand(new EditUserCommand());
+    }
+
+    public Map<String, Command> getCommands() {
+        return commands;
+    }
+
+    private void registerCommand(Command command) {
+        commands.put(command.commandPhrase.toLowerCase(), command);
+    }
+
+    public void handleInput(Update update) throws TelegramApiException {
+        long chatId = update.getMessage().getChatId();
+        String input = update.getMessage().getText();
+
+        if (input == null || input.trim().isEmpty()) {
+            BotHelper.sendMessage("Comando vuoto", telegramClient, chatId);
+            return;
+        }
+
+        // \\s+ divide su uno o più spazi consecutivi (evita bug con doppi spazi)
+        String[] parts = input.trim().split("\\s+");
+        String commandPhrase = parts[0].toLowerCase();
+
+        if(pendingCommands.containsKey(chatId)) {
+            CommandAction pending = pendingCommands.remove(chatId);
+
+            if (!commandPhrase.startsWith("/")) {
+                Command command = commands.get(pending.command());
+                if (command != null) {
+                    command.runPending(telegramClient, update, pending.action(), parts);
+                }
+                return;
+            }
+        }
+
+        Command command = commands.get(commandPhrase);
+        if (command == null) {
+            BotHelper.sendMessage("Comando non riconosciuto: " + commandPhrase, telegramClient, chatId);
+            return;
+        }
+
+        // Prende tutto ciò che viene dopo la prima parola (se non c'è nulla, restituisce array vuoto)
+        String[] args = Arrays.copyOfRange(parts, 1, parts.length);
+
+        command.run(telegramClient, update, args);
+    }
+
+    public void handleCallback(Update update, String callbackData) throws TelegramApiException {
+        long chatId = update.getCallbackQuery().getMessage().getChatId();
+
+        pendingCommands.remove(chatId);
+
+        // 2. AnswerCallbackQuery (per togliere l'animazione di caricamento sul bottone)
+        AnswerCallbackQuery answer = AnswerCallbackQuery.builder()
+                .callbackQueryId(update.getCallbackQuery().getId())
+                .build();
+        telegramClient.execute(answer);
+
+        String[] data = callbackData.split(" ");
+        String commandPhrase = data[0];
+        String callback = data[1];
+
+        Command command = commands.get(commandPhrase);
+        command.runCallback(telegramClient, update, callback);
+    }
+
+    public static void addPendingCommands(long chatId, String commandPhrase, String commandAction) {
+        pendingCommands.put(chatId, new CommandAction(commandPhrase, commandAction));
+    }
+}
