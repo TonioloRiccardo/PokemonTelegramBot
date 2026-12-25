@@ -45,7 +45,7 @@ public class EditUserCommand extends Command {
             return;
         }
 
-        InlineKeyboardMarkup keybooard = InlineKeyboardMarkup.builder()
+        InlineKeyboardMarkup keyboard = InlineKeyboardMarkup.builder()
                 .keyboardRow(new InlineKeyboardRow(
 //                        InlineKeyboardButton.builder().text("Modifica nome di battaglia").callbackData(inlineMarkupCallback(EDIT_USERNAME)).build(),
                         InlineKeyboardButton.builder().
@@ -61,7 +61,7 @@ public class EditUserCommand extends Command {
                         "Username = " + user.getUsername() + "\n" +
                         "Battaglie abilitate = " + (user.areBattlesEnabled() ? "✅" : "❌")
                 )
-                .replyMarkup(keybooard)
+                .replyMarkup(keyboard)
                 .build();
 
         telegramClient.execute(sendMessage);

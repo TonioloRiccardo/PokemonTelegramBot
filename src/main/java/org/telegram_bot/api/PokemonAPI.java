@@ -13,6 +13,7 @@ import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Map;
 import java.util.concurrent.*;
 
 public class PokemonAPI {
@@ -28,6 +29,7 @@ public class PokemonAPI {
     private final String BASE_URL = "https://pokeapi.co/api/v2/";
     private HttpClient client;
     ExecutorService threadPool = Executors.newVirtualThreadPerTaskExecutor();
+    private final Map<String, Pokemon> cache = new ConcurrentHashMap<>();
 
     private static Gson gson = new Gson();
 
@@ -39,7 +41,13 @@ public class PokemonAPI {
 
         long requestStart = System.nanoTime();
 
-        Future<SpeciesResponse> _fSpeciesResponse = threadPool.submit(apiSpeciesRequest(name));
+        String key = name.trim().toLowerCase();
+
+        if (cache.containsKey(key)) {
+            return cache.get(key);
+        }
+
+        Future<SpeciesResponse> _fSpeciesResponse = threadPool.submit(apiSpeciesRequest(key));
 
         SpeciesResponse speciesResponse = _fSpeciesResponse.get();
 
@@ -51,11 +59,7 @@ public class PokemonAPI {
         PokemonResponse pokemonResponse = _fPokemonResponse.get();
         Generation generationResponse = _fGenerationResponse.get();
 
-        long requestEnd = System.nanoTime();
-        long elapsedTime = (requestEnd - requestStart) / 1_000_000;
-        IO.println("Request time: " + elapsedTime + " ms \t" + speciesResponse.name());
-
-        return new Pokemon(
+        Pokemon pokemon = new Pokemon(
                 speciesResponse.id(),
                 speciesResponse.name(),
                 pokemonResponse.types(),
@@ -63,6 +67,16 @@ public class PokemonAPI {
                 pokemonResponse.sprites().other().home().front_default(),
                 new Descriptions(speciesResponse.getItalianDescriptions())
         );
+
+        // Salva sia per nome che per id
+        cache.put(speciesResponse.name().toLowerCase(), pokemon);
+        cache.put(String.valueOf(speciesResponse.id()), pokemon);
+
+        long requestEnd = System.nanoTime();
+        long elapsedTime = (requestEnd - requestStart) / 1_000_000;
+        IO.println("Request time: " + elapsedTime + " ms \t" + speciesResponse.name());
+
+        return pokemon;
     }
 
     private String makeApiCall(String apiDestination, String requestedName) throws URISyntaxException, IOException, InterruptedException {

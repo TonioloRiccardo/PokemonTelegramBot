@@ -4,6 +4,7 @@ import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
+import org.telegram_bot.bot.commands.pokemon_teams.EditPokemonTeamsCommand;
 import org.telegram_bot.bot.commands.pokemon_user.CreateUserCommand;
 import org.telegram_bot.bot.commands.pokemon_user.EditUserCommand;
 import org.telegram_bot.bot.commands.utils.HelpCommand;
@@ -28,6 +29,7 @@ public class CommandsManager {
         registerCommand(new PokemonInfoCommand());
         registerCommand(new CreateUserCommand());
         registerCommand(new EditUserCommand());
+        registerCommand(new EditPokemonTeamsCommand());
     }
 
     public Map<String, Command> getCommands() {

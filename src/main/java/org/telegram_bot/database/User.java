@@ -1,5 +1,7 @@
 package org.telegram_bot.database;
 
+import org.telegram_bot.api.records.finals.Pokemon;
+
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -33,6 +35,12 @@ public class User {
                 set.getString("username"),
                 set.getBoolean("battles_enabled")
         );
+    }
+
+    private Pokemon[] team;
+
+    public Pokemon[] getTeam() {
+        return team;
     }
 
     public ArrayList<User> getFriendList() {

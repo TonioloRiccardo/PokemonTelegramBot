@@ -1,9 +1,7 @@
 package org.telegram_bot.database;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
+import java.sql.*;
+import java.util.ArrayList;
 
 public class Database {
     private static Database instance;
@@ -66,6 +64,49 @@ public class Database {
         query.setLong(2, user_id);
 
         query.execute();
+    }
+
+    public ArrayList<TeamSlot> addNewPersonalTeam(long user_id) throws SQLException {
+        String sql = "INSERT OR IGNORE INTO users_personal_teams (user_id, team_position, pokemon_id) VALUES (?, ?, -1)";
+        ArrayList<TeamSlot> team = new ArrayList<>();
+
+        try (PreparedStatement query = connection.prepareStatement(sql)) {
+            for (int i = 1; i <= 6; i++) {
+                query.setLong(1, user_id);
+                query.setInt(2, i);
+                query.addBatch();
+                team.add(new TeamSlot(user_id, i, -1));
+            }
+            query.executeBatch();
+        }
+        return team;
+    }
+
+    public ArrayList<TeamSlot> getUserPersonalTeam(long user_id) throws SQLException {
+        String sql = "SELECT user_id, team_position, pokemon_id FROM users_personal_teams WHERE user_id = ? ORDER BY team_position ASC";
+        ArrayList<TeamSlot> team = new ArrayList<>();
+
+        try (PreparedStatement query = connection.prepareStatement(sql)) {
+            query.setLong(1, user_id);
+            try (ResultSet rs = query.executeQuery()) {
+                TeamSlot slot;
+                while ((slot = TeamSlot.fromSet(rs)) != null) {
+                    team.add(slot);
+                }
+            }
+        }
+        return team;
+    }
+
+    public void updateTeamSlot(long user_id, int teamPosition, int pokemonId) throws SQLException {
+        String sql = "UPDATE users_personal_teams SET pokemon_id = ? WHERE user_id = ? AND team_position = ?";
+
+        try (PreparedStatement query = connection.prepareStatement(sql)) {
+            query.setInt(1, pokemonId);
+            query.setLong(2, user_id);
+            query.setInt(3, teamPosition);
+            query.executeUpdate();
+        }
     }
 
 }

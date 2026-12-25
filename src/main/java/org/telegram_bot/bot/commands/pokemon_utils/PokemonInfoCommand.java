@@ -47,7 +47,6 @@ public class PokemonInfoCommand extends Command {
 
         } catch (RuntimeException | InterruptedException | URISyntaxException | IOException | ExecutionException e) {
             System.err.println(e);
-
             botHelper.sendMessage("Il pokemon non esiste");
         }
     }
