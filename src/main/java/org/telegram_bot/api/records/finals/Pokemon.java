@@ -14,13 +14,21 @@ public record Pokemon(int id, String name, List<Types> types, Generation generat
 
         String sTypes =
                 types.size() <= 1 ?
-                        "Tipo: " + types.get(0).toString() :
-                        "Tipo: " + types.get(0).toString() + " - " + types.get(1).toString() ;
+                        "Tipo: " + types.get(0).toString() + " " + getTypesEmojis():
+                        "Tipo: " + types.get(0).toString() + " - " + types.get(1).toString() + " " + getTypesEmojis() ;
 
         return StringUtils.capitalize(name) + " #" + id + "\n\n"
                 + generation.toString() + "\n\n"
                 + sTypes
                 + "\n\n"
                 + descriptions.getRandomDescription();
+    }
+
+    public String getTypesEmojis() {
+        String s = "";
+        for(Types type : types) {
+            s+=type.getEmoji();
+        }
+        return s;
     }
 }

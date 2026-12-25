@@ -13,6 +13,8 @@ import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
 
@@ -44,6 +46,11 @@ public class PokemonAPI {
         String key = name.trim().toLowerCase();
 
         if (cache.containsKey(key)) {
+
+            long requestEnd = System.nanoTime();
+            long elapsedTime = (requestEnd - requestStart) / 1_000_000;
+            IO.println("Request time: " + elapsedTime + " ms \t" + cache.get(key).name());
+
             return cache.get(key);
         }
 
@@ -77,6 +84,32 @@ public class PokemonAPI {
         IO.println("Request time: " + elapsedTime + " ms \t" + speciesResponse.name());
 
         return pokemon;
+    }
+
+    public List<Pokemon> getPokemonsParallel(List<Integer> pokemonIds) {
+        List<Future<Pokemon>> futures = new ArrayList<>();
+
+        for (int id : pokemonIds) {
+            if (id == -1) {
+                futures.add(null);
+                continue;
+            }
+            futures.add(threadPool.submit(() -> getPokemonByName(String.valueOf(id))));
+        }
+
+        List<Pokemon> result = new ArrayList<>(futures.size());
+        for (Future<Pokemon> f : futures) {
+            if (f == null) {
+                result.add(null);
+                continue;
+            }
+            try {
+                result.add(f.get());
+            } catch (Exception e) {
+                result.add(null); // Fallback se l'API fallisce per uno slot
+            }
+        }
+        return result;
     }
 
     private String makeApiCall(String apiDestination, String requestedName) throws URISyntaxException, IOException, InterruptedException {

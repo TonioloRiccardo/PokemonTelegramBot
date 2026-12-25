@@ -34,26 +34,24 @@ public class Database {
         query.execute();
     }
 
-    public boolean existUser(Long user_id) throws SQLException {
-    String sql = "SELECT EXISTS(SELECT 1 FROM users WHERE user_id = ?) AS esiste";
-
-        PreparedStatement query = connection.prepareStatement(sql);
-        query.setLong(1, user_id);
-
-        query.execute();
-
-        return query.getResultSet().getBoolean("esiste");
+    public boolean existUser(long user_id) throws SQLException {
+        String sql = "SELECT EXISTS(SELECT 1 FROM users WHERE user_id = ?) AS esiste";
+        try (PreparedStatement query = connection.prepareStatement(sql)) {
+            query.setLong(1, user_id);
+            try (ResultSet rs = query.executeQuery()) {
+                return rs.next() && rs.getBoolean("esiste");
+            }
+        }
     }
 
-    public User getUser(Long user_id) throws SQLException {
-        String sql = "SELECT * FROM users WHERE user_id = ?";
-
-        PreparedStatement query = connection.prepareStatement(sql);
-        query.setLong(1, user_id);
-
-        query.execute();
-
-        return User.fromSet(query.getResultSet());
+    public User getUser(long user_id) throws SQLException {
+        String sql = "SELECT user_id, username, battles_enabled FROM users WHERE user_id = ?";
+        try (PreparedStatement query = connection.prepareStatement(sql)) {
+            query.setLong(1, user_id);
+            try (ResultSet rs = query.executeQuery()) {
+                return User.fromSet(rs);
+            }
+        }
     }
 
     public void setBattlesEnabled(long user_id, boolean newValue) throws SQLException {
@@ -67,7 +65,7 @@ public class Database {
     }
 
     public ArrayList<TeamSlot> addNewPersonalTeam(long user_id) throws SQLException {
-        String sql = "INSERT OR IGNORE INTO users_personal_teams (user_id, team_position, pokemon_id) VALUES (?, ?, -1)";
+        String sql = "INSERT OR IGNORE INTO users_personal_teams (user_id, team_position, pokemon_id, pokemon_name) VALUES (?, ?, -1, 'VUOTO')";
         ArrayList<TeamSlot> team = new ArrayList<>();
 
         try (PreparedStatement query = connection.prepareStatement(sql)) {
@@ -75,7 +73,7 @@ public class Database {
                 query.setLong(1, user_id);
                 query.setInt(2, i);
                 query.addBatch();
-                team.add(new TeamSlot(user_id, i, -1));
+                team.add(new TeamSlot(user_id, i, -1, "VUOTO"));
             }
             query.executeBatch();
         }
@@ -83,7 +81,7 @@ public class Database {
     }
 
     public ArrayList<TeamSlot> getUserPersonalTeam(long user_id) throws SQLException {
-        String sql = "SELECT user_id, team_position, pokemon_id FROM users_personal_teams WHERE user_id = ? ORDER BY team_position ASC";
+        String sql = "SELECT user_id, team_position, pokemon_id, pokemon_name FROM users_personal_teams WHERE user_id = ? ORDER BY team_position ASC";
         ArrayList<TeamSlot> team = new ArrayList<>();
 
         try (PreparedStatement query = connection.prepareStatement(sql)) {
@@ -98,13 +96,14 @@ public class Database {
         return team;
     }
 
-    public void updateTeamSlot(long user_id, int teamPosition, int pokemonId) throws SQLException {
-        String sql = "UPDATE users_personal_teams SET pokemon_id = ? WHERE user_id = ? AND team_position = ?";
+    public void updateTeamSlot(long user_id, int teamPosition, int pokemonId, String pokemonName) throws SQLException {
+        String sql = "UPDATE users_personal_teams SET pokemon_id = ?, pokemon_name = ? WHERE user_id = ? AND team_position = ?";
 
         try (PreparedStatement query = connection.prepareStatement(sql)) {
             query.setInt(1, pokemonId);
-            query.setLong(2, user_id);
-            query.setInt(3, teamPosition);
+            query.setString(2, pokemonName);
+            query.setLong(3, user_id);
+            query.setInt(4, teamPosition);
             query.executeUpdate();
         }
     }

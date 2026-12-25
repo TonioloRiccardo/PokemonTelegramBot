@@ -30,6 +30,7 @@ public class User {
     }
 
     public static User fromSet(ResultSet set) throws SQLException {
+        if (!set.next()) return null;
         return new User(
                 set.getLong("user_id"),
                 set.getString("username"),

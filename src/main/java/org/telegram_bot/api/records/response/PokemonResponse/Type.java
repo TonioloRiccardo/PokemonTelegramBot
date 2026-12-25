@@ -7,4 +7,8 @@ public record Type(String name) {
     public String toString() {
         return ElementType.valueOf(name.toUpperCase()).getItalianName();
     }
+
+    public String getEmoji() {
+        return ElementType.valueOf(name.toUpperCase()).getEmoji();
+    }
 }

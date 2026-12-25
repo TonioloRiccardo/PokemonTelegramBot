@@ -88,12 +88,13 @@ public class CommandsManager {
                 .build();
         telegramClient.execute(answer);
 
-        String[] data = callbackData.split(" ");
-        String commandPhrase = data[0];
-        String callback = data[1];
+        String[] data = callbackData.split(" ", 2);
+        if (data.length < 2) return;
 
-        Command command = commands.get(commandPhrase);
-        command.runCallback(telegramClient, update, callback);
+        Command command = commands.get(data[0].toLowerCase());
+        if (command != null) {
+            command.runCallback(telegramClient, update, data[1]);
+        }
     }
 
     public static void addPendingCommands(long chatId, String commandPhrase, String commandAction) {

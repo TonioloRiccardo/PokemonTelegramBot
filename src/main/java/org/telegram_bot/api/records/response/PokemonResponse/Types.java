@@ -8,7 +8,11 @@ public record Types(int slot, Type type) {
 
     public String toString(boolean extended) {
         if(extended)
-            return "Slot " + slot + ": " + type.toString() + "\n";
+            return "Slot " + slot + ": " + getEmoji() + " " + type.toString() + "\n";
         return toString();
+    }
+
+    public String getEmoji() {
+        return type.getEmoji();
     }
 }

@@ -25,9 +25,13 @@ public class CreateUserCommand extends Command {
             Long user_id = update.getMessage().getFrom().getId();
 
             if(!db.existUser(user_id)) {
-                db.addNewUser(new User(user_id, update.getMessage().getFrom().getUserName(), false));
+                String username = update.getMessage().getFrom().getUserName();
+                if (username == null || username.isBlank()) {
+                    username = update.getMessage().getFrom().getFirstName();
+                }
+                db.addNewUser(new User(user_id, username, false));
                 botHelper.sendMessage("Nuovo utente creato!\nPer modificare le tue info /edituser");
-                botHelper.sendMessage("Prima di poter avviare delle battaglie, creati un team! /createteam");
+                botHelper.sendMessage("Prima di poter avviare delle battaglie, creati un team! /editteam");
             }
             else {
                 botHelper.sendMessage("Utente già esistente");

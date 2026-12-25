@@ -33,7 +33,7 @@ public class HelpCommand extends Command {
             }
         }
         else {
-            Command command = commands.get(args[0]);
+            Command command = commands.get(args[0].toLowerCase());
             if(command == null)
             {
                 botHelper.sendMessage("Help: comando " + args[0] + " non trovato");

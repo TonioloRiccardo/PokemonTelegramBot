@@ -25,14 +25,15 @@ public class EditUserCommand extends Command {
 
     @Override
     public void run(TelegramClient telegramClient, Update update, String[] args) throws TelegramApiException {
-        long chatId = update.getMessage().getFrom().getId();
+        long chatId = update.getMessage().getChatId();
+        long userId = update.getMessage().getFrom().getId();
 
         Database db = Database.getInstance();
         User user;
 
         try {
-            if(db.existUser(chatId)) {
-                user = db.getUser(chatId);
+            if(db.existUser(userId)) {
+                user = db.getUser(userId);
             }
             else
             {
