@@ -6,6 +6,7 @@ import org.telegram_bot.api.records.response.PokemonResponse.Sprites;
 import org.telegram_bot.api.records.response.PokemonResponse.Types;
 import org.telegram_bot.api.records.response.SpeciesResponse.FlavorTextEntry;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public record Pokemon(int id, String name, List<Types> types, Generation generation, String sprite_url, Descriptions descriptions) {
@@ -30,5 +31,15 @@ public record Pokemon(int id, String name, List<Types> types, Generation generat
             s+=type.getEmoji();
         }
         return s;
+    }
+
+    public List<ElementType> getTypes() {
+        ArrayList<ElementType> types = new ArrayList<>();
+
+        for(Types type : this.types) {
+            types.add(type.getType());
+        }
+
+        return types;
     }
 }
