@@ -56,7 +56,7 @@ public class CommandsManager {
         if(pendingCommands.containsKey(chatId)) {
             CommandAction pending = pendingCommands.remove(chatId);
 
-            if (!commandPhrase.startsWith("/")) {
+            if (!commandPhrase.startsWith("/") || commandPhrase.equals("/empty")) {
                 Command command = commands.get(pending.command());
                 if (command != null) {
                     command.runPending(telegramClient, update, pending.action(), parts);
