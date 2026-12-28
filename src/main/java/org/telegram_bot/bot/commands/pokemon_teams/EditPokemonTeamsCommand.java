@@ -16,11 +16,13 @@ import org.telegram.telegrambots.meta.generics.TelegramClient;
 import org.telegram_bot.api.PokemonAPI;
 import org.telegram_bot.api.records.finals.Pokemon;
 import org.telegram_bot.bot.commands.base.Command;
+import org.telegram_bot.bot.commands.base.CommandParam;
 import org.telegram_bot.bot.commands.base.CommandsManager;
 import org.telegram_bot.bot.helpers.BotHelper;
 import org.telegram_bot.bot.helpers.TeamImageGenerator;
 import org.telegram_bot.database.Database;
 import org.telegram_bot.database.TeamSlot;
+import org.telegram_bot.database.User;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -39,6 +41,8 @@ public class EditPokemonTeamsCommand extends Command {
 
     private static final String OPEN_EDIT_POKEMON = "open_edit_pokemon";
     private static final String EDIT_POKEMON = "edit_pokemon";
+    private static final String EMPTY_POKEMON = "empty_pokemon";
+    private static final String TO_SLOT = "to_slot";
     private static final String BACK_TO_TEAM = "back_to_team";
 
 
@@ -47,8 +51,17 @@ public class EditPokemonTeamsCommand extends Command {
         Database db = Database.getInstance();
         long userId = update.getMessage().getFrom().getId();
         long chatId = update.getMessage().getChatId();
-        String trainerName = update.getMessage().getFrom().getUserName();
+
+        User user = null;
+        try {
+            user = db.getUser(userId);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+        String trainerName = user.getUsername();
         BotHelper botHelper = new BotHelper(telegramClient, chatId);
+
 
         ArrayList<TeamSlot> team;
         try {
@@ -63,8 +76,26 @@ public class EditPokemonTeamsCommand extends Command {
             return;
         }
 
-        // Scarica/recupera dalla cache i Pokémon una sola volta per immagine + tastiera
-        List<Pokemon> pokemons = PokemonAPI.getInstance().getPokemonsParallel(team);
+        List<Pokemon> pokemons;
+
+        if(args.length > 0 && args[0].equals("random")) {
+            pokemons = PokemonAPI.getInstance().getPokemonsParallelRandom();
+            team = new ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                Pokemon pokemon = pokemons.get(i);
+                team.add(new TeamSlot(userId, i + 1, pokemon.id(), pokemon.name()));
+                try {
+                    db.updateTeamSlot(userId, i+1, pokemon.id(), pokemon.name());
+                } catch (SQLException e) {
+                    System.err.println("Errore durante la richiesta del team personale: " + e);
+                }
+            }
+        }
+        else {
+            // Scarica/recupera dalla cache i Pokémon una sola volta per immagine + tastiera
+            pokemons = PokemonAPI.getInstance().getPokemonsParallel(team);
+        }
+
         InlineKeyboardMarkup keyboard = buildTeamKeyboard(team, pokemons);
 
         try {
@@ -92,7 +123,15 @@ public class EditPokemonTeamsCommand extends Command {
         long chatId = update.getCallbackQuery().getMessage().getChatId();
         int messageId = update.getCallbackQuery().getMessage().getMessageId();
         long userId = update.getCallbackQuery().getFrom().getId();
-        String trainerName = update.getCallbackQuery().getFrom().getFirstName();
+
+        User user = null;
+        try {
+            user = Database.getInstance().getUser(userId);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+        String trainerName = user.getUsername();
         String[] parts = callbackCommand.split(":");
 
         switch (parts[0]) {
@@ -140,6 +179,48 @@ public class EditPokemonTeamsCommand extends Command {
                 String pendingAction = callbackCommand + ":" + messageId;
                 CommandsManager.addPendingCommands(chatId, commandPhrase, pendingAction);
             }
+
+            case EMPTY_POKEMON -> {
+                if(parts.length != 2) return;
+
+                try {
+                    Database db = Database.getInstance();
+                    int slotPosition = Integer.parseInt(parts[1]);
+
+                    db.updateTeamSlot(userId, slotPosition, -1, "VUOTO");
+
+                    updateSinglePokemonMessage(telegramClient, chatId, messageId, trainerName, slotPosition, null);
+
+                    BotHelper.sendMessage("✅ Slot " + slotPosition + " liberato!", telegramClient, chatId);
+                } catch (SQLException e) {
+                    BotHelper.sendMessage("Errore con il salvataggio del pokemon", telegramClient, chatId);
+                }
+            }
+
+            case TO_SLOT -> {
+                if(parts.length != 2) return;
+
+                int slotPosition = Integer.parseInt(parts[1]);
+                if(slotPosition < 1 || slotPosition > 6) return;
+
+                try {
+                    ArrayList<TeamSlot> team = Database.getInstance().getUserPersonalTeam(userId);
+                    TeamSlot slot = team.get(slotPosition - 1);
+
+                    Pokemon pokemon = null;
+                    if(slot.pokemon_id() != -1) {
+                        try {
+                            pokemon = PokemonAPI.getInstance().getPokemonByName(String.valueOf(slot.pokemon_id()));
+                        } catch (URISyntaxException | InterruptedException | IOException | ExecutionException e) {
+                            BotHelper.sendMessage("Il pokemon non esiste", telegramClient, chatId);
+                        }
+                    }
+
+                    updateSinglePokemonMessage(telegramClient, chatId, messageId, trainerName, slotPosition, pokemon);
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+            }
         }
     }
 
@@ -147,7 +228,15 @@ public class EditPokemonTeamsCommand extends Command {
     public void runPending(TelegramClient telegramClient, Update update, String action, String[] input) throws TelegramApiException {
         long chatId = update.getMessage().getChatId();
         long userId = update.getMessage().getFrom().getId();
-        String trainerName = update.getMessage().getFrom().getFirstName();
+
+        User user = null;
+        try {
+            user = Database.getInstance().getUser(userId);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+        String trainerName = user.getUsername();
         String[] parts = action.split(":");
 
         switch (parts[0]){
@@ -163,10 +252,7 @@ public class EditPokemonTeamsCommand extends Command {
                     if(name.equals("/empty")) {
 
                         db.updateTeamSlot(userId, slotPosition, -1, "VUOTO");
-
-                        // Rileggiamo il team aggiornato e aggiorniamo sia foto che tastiera del vecchio messaggio
-                        ArrayList<TeamSlot> updatedTeam = db.getUserPersonalTeam(userId);
-                        updateTeamMessage(telegramClient, chatId, menuMessageId, trainerName, updatedTeam);
+                        updateSinglePokemonMessage(telegramClient, chatId, menuMessageId, trainerName, slotPosition, null);
 
                         BotHelper.sendMessage("✅ Slot " + slotPosition + " liberato!", telegramClient, chatId);
                         return;
@@ -175,9 +261,7 @@ public class EditPokemonTeamsCommand extends Command {
                     Pokemon pokemon = PokemonAPI.getInstance().getPokemonByName(name);
                     db.updateTeamSlot(userId, slotPosition, pokemon.id(), pokemon.name());
 
-                    // Rileggiamo il team aggiornato e aggiorniamo sia foto che tastiera del vecchio messaggio
-                    ArrayList<TeamSlot> updatedTeam = db.getUserPersonalTeam(userId);
-                    updateTeamMessage(telegramClient, chatId, menuMessageId, trainerName, updatedTeam);
+                    updateSinglePokemonMessage(telegramClient, chatId, menuMessageId, trainerName, slotPosition, pokemon);
 
                     BotHelper.sendMessage("✅ Slot " + slotPosition + " aggiornato con " + StringUtils.capitalize(pokemon.name()) + "!", telegramClient, chatId);
                 } catch (RuntimeException | InterruptedException | URISyntaxException | IOException | ExecutionException e) {
@@ -231,9 +315,28 @@ public class EditPokemonTeamsCommand extends Command {
 
         kb.keyboardRow(new InlineKeyboardRow(
                 InlineKeyboardButton.builder()
-                        .text(label)
+                        .text("\uD83D\uDD04 Cambia Pokémon")
                         .callbackData(inlineMarkupCallback(EDIT_POKEMON + ":" + slotPosition))
                         .build(),
+                InlineKeyboardButton.builder()
+                        .text("\uD83D\uDDD1\uFE0F Svuota Slot")
+                        .callbackData(inlineMarkupCallback(EMPTY_POKEMON + ":" + slotPosition))
+                        .build()
+        ));
+
+        kb.keyboardRow(new InlineKeyboardRow(
+                InlineKeyboardButton.builder()
+                        .text("⬅\uFE0F Slot prec.")
+                        .callbackData(inlineMarkupCallback(TO_SLOT + ":" + (slotPosition - 1)))
+                        .build(),
+                InlineKeyboardButton.builder()
+                        .text("Slot succ. ➡\uFE0F")
+                        .callbackData(inlineMarkupCallback(TO_SLOT + ":" + (slotPosition + 1)))
+                        .build()
+
+        ));
+
+        kb.keyboardRow(new InlineKeyboardRow(
                 InlineKeyboardButton.builder()
                         .text("<< Back to Team")
                         .callbackData(inlineMarkupCallback(BACK_TO_TEAM))
@@ -243,7 +346,7 @@ public class EditPokemonTeamsCommand extends Command {
         return kb.build();
     }
 
-    private void updateTeamMessage(TelegramClient telegramClient, long chatId, int messageId, String trainerName, ArrayList<TeamSlot> team) {
+    private void updateTeamMessage(TelegramClient telegramClient, long chatId, int messageId, String trainerName, ArrayList<TeamSlot> team) throws TelegramApiException {
         try {
             List<Pokemon> pokemons = PokemonAPI.getInstance().getPokemonsParallel(team);
             byte[] pngBytes = TeamImageGenerator.generateTeamImage(trainerName, pokemons);
@@ -259,27 +362,32 @@ public class EditPokemonTeamsCommand extends Command {
                     .media(media)
                     .replyMarkup(buildTeamKeyboard(team, pokemons))
                     .build());
-        } catch (IOException | TelegramApiException e) {
+        } catch (IOException e) {
             System.err.println("Impossibile aggiornare la card del team: " + e.getMessage());
         }
     }
 
-    private void updateSinglePokemonMessage(TelegramClient telegramClient, long chatId, int messageId, String trainerName, int slotPosition, Pokemon pokemon) {
+    private void updateSinglePokemonMessage(TelegramClient telegramClient, long chatId, int messageId, String trainerName, int slotPosition, Pokemon pokemon) throws TelegramApiException {
         try {
 
-//            byte[] pngBytes = TeamImageGenerator.generateTeamImage(trainerName, List.of(null, null, null, null, null, null));
-//
-//            InputMediaPhoto media = InputMediaPhoto.builder()
-//                    .media(new ByteArrayInputStream(pngBytes), "team.png")
-//                    .caption("Team personale:")
-//                    .build();
+        byte[] pngBytes = TeamImageGenerator.generateSinglePokemonImage(slotPosition, pokemon);
 
-            telegramClient.execute(EditMessageReplyMarkup.builder()
-                    .chatId(chatId)
-                    .messageId(messageId)
-                    .replyMarkup(buildPokemonKeyboard(slotPosition, pokemon))
-                    .build());
-        } catch (TelegramApiException e) {
+        String caption = (pokemon == null)
+                ? "Slot " + slotPosition + " — Vuoto"
+                : "Slot " + slotPosition + " — " + StringUtils.capitalize(pokemon.name());
+
+        InputMediaPhoto media = InputMediaPhoto.builder()
+                .media(new ByteArrayInputStream(pngBytes), "pokemon.png")
+                .caption(caption)
+                .build();
+
+        telegramClient.execute(EditMessageMedia.builder()
+                .chatId(chatId)
+                .messageId(messageId)
+                .media(media)
+                .replyMarkup(buildPokemonKeyboard(slotPosition, pokemon))
+                .build());
+        } catch (IOException e) {
             System.err.println("Impossibile aggiornare la card del team: " + e.getMessage());
         }
     }
@@ -287,5 +395,12 @@ public class EditPokemonTeamsCommand extends Command {
     @Override
     public String description() {
         return "Modifica il tuo team";
+    }
+
+    @Override
+    public List<CommandParam> params() {
+        return List.of(
+                new CommandParam("random", "genera un team random", false)
+        );
     }
 }

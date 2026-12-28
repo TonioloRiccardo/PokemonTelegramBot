@@ -3,13 +3,16 @@ package org.telegram_bot.api.records.finals;
 import org.apache.commons.lang3.StringUtils;
 import org.telegram_bot.api.records.response.GenerationResponse.Generation;
 import org.telegram_bot.api.records.response.PokemonResponse.Sprites;
+import org.telegram_bot.api.records.response.PokemonResponse.Stats;
 import org.telegram_bot.api.records.response.PokemonResponse.Types;
 import org.telegram_bot.api.records.response.SpeciesResponse.FlavorTextEntry;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-public record Pokemon(int id, String name, List<Types> types, Generation generation, String sprite_url, Descriptions descriptions) {
+public record Pokemon(int id, String name, List<Types> types, Generation generation, String sprite_url, Descriptions descriptions, Map<String, Integer> stats) {
     @Override
     public String toString() {
 
@@ -41,5 +44,9 @@ public record Pokemon(int id, String name, List<Types> types, Generation generat
         }
 
         return types;
+    }
+
+    public int getStat(String stat) {
+        return stats.get(stat);
     }
 }

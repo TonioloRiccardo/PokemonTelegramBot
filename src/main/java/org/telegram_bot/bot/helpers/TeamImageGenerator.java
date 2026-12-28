@@ -1,6 +1,7 @@
 package org.telegram_bot.bot.helpers;
 
 import org.apache.commons.lang3.StringUtils;
+import org.telegram_bot.api.records.finals.BaseStats;
 import org.telegram_bot.api.records.finals.ElementType;
 import org.telegram_bot.api.records.finals.Pokemon;
 
@@ -283,5 +284,157 @@ public class TeamImageGenerator {
         g.drawString(label, x + padX, y + (h - fm.getHeight()) / 2 + fm.getAscent());
 
         return w;
+    }
+
+    public static byte[] generateSinglePokemonImage(int slotPosition, Pokemon pokemon) throws IOException {
+        int cardW = 640;
+        int cardH = 780;
+
+        BufferedImage image = new BufferedImage(cardW, cardH, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = image.createGraphics();
+
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+
+        // 1. Sfondo scuro coerente con il team
+        g.setPaint(new GradientPaint(0, 0, new Color(16, 22, 34), cardW, cardH, new Color(28, 22, 48)));
+        g.fillRect(0, 0, cardW, cardH);
+
+        // Caso slot vuoto
+        if (pokemon == null) {
+            g.setStroke(new BasicStroke(2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL, 0, new float[]{10, 8}, 0));
+            g.setColor(new Color(148, 163, 184, 140));
+            g.drawRoundRect(28, 28, cardW - 56, cardH - 56, 28, 28);
+
+            g.setFont(FONT_BOLD.deriveFont(28f));
+            g.setColor(new Color(148, 163, 184));
+            String emptyText = "SLOT " + slotPosition + " VUOTO";
+            FontMetrics fm = g.getFontMetrics();
+            g.drawString(emptyText, (cardW - fm.stringWidth(emptyText)) / 2, cardH / 2);
+
+            g.dispose();
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            ImageIO.write(image, "png", baos);
+            return baos.toByteArray();
+        }
+
+        List<ElementType> types = pokemon.getTypes();
+        ElementType primary = types.isEmpty() ? ElementType.NORMAL : types.get(0);
+        Color accent = getTypeColor(primary);
+
+        // 2. Cornice esterna della carta con tinta del tipo
+        Shape cardFrame = new RoundRectangle2D.Float(24, 24, cardW - 48, cardH - 48, 28, 28);
+        g.setPaint(new GradientPaint(
+                24, 24, new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 75),
+                cardW - 24, cardH - 24, new Color(20, 26, 40, 240)
+        ));
+        g.fill(cardFrame);
+        g.setStroke(new BasicStroke(3f));
+        g.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 210));
+        g.draw(cardFrame);
+
+        // 3. Header: Slot + Nome + PS placeholder
+        drawSlotBadge(g, 38, 38, slotPosition, accent);
+
+        g.setFont(FONT_BOLD.deriveFont(34f));
+        g.setColor(Color.WHITE);
+        g.drawString(StringUtils.capitalize(pokemon.name()), 92, 76);
+
+        g.setFont(FONT_REGULAR.deriveFont(16f));
+        g.setColor(new Color(203, 213, 225));
+        g.drawString(String.format("#%04d", pokemon.id()), 92, 98);
+
+        // PS in alto a destra
+        String hpText = "PS " + pokemon.getStat(BaseStats.HP);
+        g.setFont(FONT_BOLD.deriveFont(24f));
+        FontMetrics hpFm = g.getFontMetrics();
+        g.setColor(new Color(134, 239, 172));
+        g.drawString(hpText, cardW - 56 - hpFm.stringWidth(hpText), 76);
+
+        // Badge dei tipi sotto al nome
+        int badgeX = 92;
+        for (ElementType t : types) {
+            badgeX += drawTypeBadge(g, badgeX, 110, t) + 8;
+        }
+
+        // 4. Riquadro centrale con sprite grande
+        int artX = 52;
+        int artY = 152;
+        int artW = cardW - 104;
+        int artH = 290;
+
+        g.setColor(new Color(12, 16, 28, 170));
+        g.fillRoundRect(artX, artY, artW, artH, 20, 20);
+        g.setStroke(new BasicStroke(1.5f));
+        g.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 120));
+        g.drawRoundRect(artX, artY, artW, artH, 20, 20);
+
+        BufferedImage sprite = loadSprite(pokemon.sprite_url());
+        if (sprite != null) {
+            int spriteSize = 250;
+            g.drawImage(sprite, artX + (artW - spriteSize) / 2, artY + (artH - spriteSize) / 2, spriteSize, spriteSize, null);
+        }
+
+        // 5. Statistiche base (placeholder)
+        int statsY = 478;
+        g.setFont(FONT_BOLD.deriveFont(16f));
+        g.setColor(new Color(203, 213, 225));
+        g.drawString("STATISTICHE BASE", 56, statsY);
+
+        drawStatBar(g, 56, statsY + 18, cardW - 112, "ATT", pokemon.getStat(BaseStats.ATTACK), 150, new Color(248, 113, 113));
+        drawStatBar(g, 56, statsY + 46, cardW - 112, "DIF", pokemon.getStat(BaseStats.DEFENSE), 150, new Color(96, 165, 250));
+        drawStatBar(g, 56, statsY + 74, cardW - 112, "VEL", pokemon.getStat(BaseStats.SPEED), 150, new Color(250, 204, 21));
+
+        // 6. Griglia 2x2 Mosse (placeholder)
+        int movesY = 602;
+        g.setFont(FONT_BOLD.deriveFont(16f));
+        g.setColor(new Color(203, 213, 225));
+        g.drawString("MOSSE", 56, movesY);
+
+        String[] placeholderMoves = {"Lanciafiamme • 90", "Artigliombra • 70", "Eterelama • 75", "— Vuota —"};
+        int moveW = (cardW - 112 - 14) / 2;
+        int moveH = 44;
+        for (int i = 0; i < 4; i++) {
+            int mx = 56 + (i % 2) * (moveW + 14);
+            int my = movesY + 16 + (i / 2) * (moveH + 12);
+
+            g.setColor(new Color(255, 255, 255, 16));
+            g.fillRoundRect(mx, my, moveW, moveH, 12, 12);
+            g.setStroke(new BasicStroke(1f));
+            g.setColor(new Color(255, 255, 255, 35));
+            g.drawRoundRect(mx, my, moveW, moveH, 12, 12);
+
+            g.setFont(FONT_BOLD.deriveFont(15f));
+            g.setColor(i == 3 ? new Color(148, 163, 184) : Color.WHITE);
+            FontMetrics fm = g.getFontMetrics();
+            g.drawString(placeholderMoves[i], mx + 14, my + (moveH - fm.getHeight()) / 2 + fm.getAscent());
+        }
+
+        g.dispose();
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", baos);
+        return baos.toByteArray();
+    }
+
+    private static void drawStatBar(Graphics2D g, int x, int y, int width, String label, int value, int max, Color barColor) {
+        g.setFont(FONT_BOLD.deriveFont(14f));
+        g.setColor(new Color(203, 213, 225));
+        g.drawString(label, x, y + 14);
+
+        int barX = x + 48;
+        int barW = width - 96;
+        int barH = 12;
+
+        g.setColor(new Color(255, 255, 255, 25));
+        g.fillRoundRect(barX, y + 3, barW, barH, 6, 6);
+
+        int fillW = (int) (barW * Math.min(1.0, (double) value / max));
+        g.setColor(barColor);
+        g.fillRoundRect(barX, y + 3, fillW, barH, 6, 6);
+
+        g.setColor(Color.WHITE);
+        g.drawString(String.valueOf(value), barX + barW + 12, y + 14);
     }
 }

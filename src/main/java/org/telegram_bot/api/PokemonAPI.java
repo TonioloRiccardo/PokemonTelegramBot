@@ -1,6 +1,7 @@
 package org.telegram_bot.api;
 
 import com.google.gson.Gson;
+import org.telegram_bot.api.records.finals.BaseStats;
 import org.telegram_bot.api.records.finals.Descriptions;
 import org.telegram_bot.api.records.response.GenerationResponse.Generation;
 import org.telegram_bot.api.records.finals.Pokemon;
@@ -82,7 +83,8 @@ public class PokemonAPI {
                 pokemonResponse.types(),
                 generationResponse,
                 pokemonResponse.sprites().other().home().front_default(),
-                new Descriptions(speciesResponse.getItalianDescriptions())
+                new Descriptions(speciesResponse.getItalianDescriptions()),
+                BaseStats.statsFromResponse(pokemonResponse.stats())
         );
 
         // Salva sia per nome che per id
@@ -100,6 +102,16 @@ public class PokemonAPI {
         List<Integer> ids = team.stream()
                 .map(TeamSlot::pokemon_id)
                 .toList();
+
+        return getPokemonsParallelByIDs(ids);
+    }
+
+    public List<Pokemon> getPokemonsParallelRandom() {
+        ArrayList<Integer> ids = new ArrayList<>();
+        Random r = new Random();
+
+        for(int i = 0; i < 6; i++)
+            ids.add(r.nextInt(1, 1026));
 
         return getPokemonsParallelByIDs(ids);
     }

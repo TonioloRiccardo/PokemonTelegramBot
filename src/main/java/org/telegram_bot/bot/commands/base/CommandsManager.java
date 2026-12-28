@@ -11,12 +11,17 @@ import org.telegram_bot.bot.commands.utils.HelpCommand;
 import org.telegram_bot.bot.commands.pokemon_utils.PokemonInfoCommand;
 import org.telegram_bot.bot.helpers.BotHelper;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class CommandsManager {
-    private final Map<String, Command> commands = new HashMap<>();
+    private final Map<String, Command> commands = new LinkedHashMap<>();
     private final TelegramClient telegramClient;
 
     private static Map<Long, CommandAction> pendingCommands = new HashMap<>();
@@ -30,6 +35,8 @@ public class CommandsManager {
         registerCommand(new CreateUserCommand());
         registerCommand(new EditUserCommand());
         registerCommand(new EditPokemonTeamsCommand());
+
+        exportBotFatherCommands();
     }
 
     public Map<String, Command> getCommands() {
@@ -99,5 +106,28 @@ public class CommandsManager {
 
     public static void addPendingCommands(long chatId, String commandPhrase, String commandAction) {
         pendingCommands.put(chatId, new CommandAction(commandPhrase, commandAction));
+    }
+
+    private void exportBotFatherCommands() {
+        StringBuilder sb = new StringBuilder();
+
+        for (Command command : commands.values()) {
+            String name = command.commandPhrase.startsWith("/")
+                    ? command.commandPhrase.substring(1)
+                    : command.commandPhrase;
+
+            sb.append(name.toLowerCase())
+                    .append(" - ")
+                    .append(command.description())
+                    .append(System.lineSeparator());
+        }
+
+        Path filePath = Path.of("botfather_commands.txt");
+        try {
+            Files.writeString(filePath, sb.toString(), StandardCharsets.UTF_8);
+            System.out.println("Comandi per BotFather salvati in: " + filePath.toAbsolutePath());
+        } catch (IOException e) {
+            System.err.println("Errore durante il salvataggio dei comandi: " + e.getMessage());
+        }
     }
 }
