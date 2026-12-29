@@ -21,25 +21,25 @@ public class CreateUserCommand extends Command {
         BotHelper botHelper = new BotHelper(telegramClient, update.getMessage().getChatId());
         Database db = Database.getInstance();
 
-        try {
-            Long user_id = update.getMessage().getFrom().getId();
-
-            if(!db.existUser(user_id)) {
-                String username = update.getMessage().getFrom().getUserName();
-                if (username == null || username.isBlank()) {
-                    username = update.getMessage().getFrom().getFirstName();
-                }
-                db.addNewUser(new User(user_id, username, false));
-                botHelper.sendMessage("Nuovo utente creato!\nPer modificare le tue info /edituser");
-                botHelper.sendMessage("Prima di poter avviare delle battaglie, creati un team! /editteam");
-            }
-            else {
-                botHelper.sendMessage("Utente già esistente");
-            }
-        } catch (SQLException e) {
-            System.err.println("Errore durante la creazione dell'utente: " + e);
-            botHelper.sendMessage("Errore nella creazione dell'utente. Si prega di riprovare più tardi.");
-        }
+//        try {
+//            long user_id = update.getMessage().getFrom().getId();
+//
+//            if(!db.existUser(user_id)) {
+//                String username = update.getMessage().getFrom().getUserName();
+//                if (username == null || username.isBlank()) {
+//                    username = update.getMessage().getFrom().getFirstName();
+//                }
+//                db.addNewUser(new User(user_id, username, false));
+//                botHelper.sendMessage("Nuovo utente creato!\nPer modificare le tue info /edituser");
+//                botHelper.sendMessage("Prima di poter avviare delle battaglie, creati un team! /editteam");
+//            }
+//            else {
+//                botHelper.sendMessage("Utente già esistente");
+//            }
+//        } catch (SQLException e) {
+//            System.err.println("Errore durante la creazione dell'utente: " + e);
+//            botHelper.sendMessage("Errore nella creazione dell'utente. Si prega di riprovare più tardi.");
+//        }
     }
 
     @Override

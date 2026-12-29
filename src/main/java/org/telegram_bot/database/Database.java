@@ -1,5 +1,7 @@
 package org.telegram_bot.database;
 
+import org.telegram_bot.database.utils.LoggerDb;
+
 import java.sql.*;
 import java.util.ArrayList;
 
@@ -23,25 +25,36 @@ public class Database {
         return instance;
     }
 
-    public void addNewUser(User user) throws SQLException {
-        String sql = "INSERT INTO users (user_id, username, battles_enabled) VALUES (?, ?, ?)";
+//    public void addNewUser(User user) throws SQLException {
+//        String sql = "INSERT INTO users (user_id, username, battles_enabled) VALUES (?, ?, ?)";
+//
+//        PreparedStatement query = connection.prepareStatement(sql);
+//        query.setLong(1, user.getUserId());
+//        query.setString(2, user.getUsername());
+//        query.setBoolean(3, user.areBattlesEnabled());
+//
+//        query.execute();
+//    }
+//
+//    public boolean existUser(long user_id) throws SQLException {
+//        String sql = "SELECT EXISTS(SELECT 1 FROM users WHERE user_id = ?) AS esiste";
+//        try (PreparedStatement query = connection.prepareStatement(sql)) {
+//            query.setLong(1, user_id);
+//            try (ResultSet rs = query.executeQuery()) {
+//                return rs.next() && rs.getBoolean("esiste");
+//            }
+//        }
+//    }
 
-        PreparedStatement query = connection.prepareStatement(sql);
-        query.setLong(1, user.getUserId());
-        query.setString(2, user.getUsername());
-        query.setBoolean(3, user.areBattlesEnabled());
-
-        query.execute();
-    }
-
-    public boolean existUser(long user_id) throws SQLException {
-        String sql = "SELECT EXISTS(SELECT 1 FROM users WHERE user_id = ?) AS esiste";
-        try (PreparedStatement query = connection.prepareStatement(sql)) {
-            query.setLong(1, user_id);
-            try (ResultSet rs = query.executeQuery()) {
-                return rs.next() && rs.getBoolean("esiste");
-            }
+    public void ensureUserExists(long userId, String name) throws SQLException {
+        String sql = "INSERT OR IGNORE INTO users (user_id, username, battles_enabled) VALUES (?, ?, false)";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, userId);
+            ps.setString(2, name);
+            ps.executeUpdate();
         }
+
+        LoggerDb.info(userId, "ensureUserExists");
     }
 
     public User getUser(long user_id) throws SQLException {
@@ -49,6 +62,7 @@ public class Database {
         try (PreparedStatement query = connection.prepareStatement(sql)) {
             query.setLong(1, user_id);
             try (ResultSet rs = query.executeQuery()) {
+                LoggerDb.info(user_id, "getUser");
                 return User.fromSet(rs);
             }
         }
@@ -62,6 +76,8 @@ public class Database {
         query.setLong(2, user_id);
 
         query.execute();
+
+        LoggerDb.info(user_id, "setBattlesEnabled = " + newValue);
     }
 
     public ArrayList<TeamSlot> addNewPersonalTeam(long user_id) throws SQLException {
@@ -77,6 +93,8 @@ public class Database {
             }
             query.executeBatch();
         }
+
+        LoggerDb.info(user_id, "addNewPersonalTeam");
         return team;
     }
 
@@ -93,6 +111,7 @@ public class Database {
                 }
             }
         }
+        LoggerDb.info(user_id, "getUserPersonalTeam");
         return team;
     }
 
@@ -105,7 +124,9 @@ public class Database {
             query.setLong(3, user_id);
             query.setInt(4, teamPosition);
             query.executeUpdate();
+
         }
+        LoggerDb.info(user_id, "updateTeamSlot = (slot:" + teamPosition + ", pokemonId:" + pokemonId + ")");
     }
 
 }

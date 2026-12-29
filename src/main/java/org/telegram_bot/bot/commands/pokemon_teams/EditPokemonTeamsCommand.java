@@ -15,6 +15,7 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 import org.telegram_bot.api.PokemonAPI;
 import org.telegram_bot.api.records.finals.Pokemon;
+import org.telegram_bot.api.utils.LoggerApi;
 import org.telegram_bot.bot.commands.base.Command;
 import org.telegram_bot.bot.commands.base.CommandParam;
 import org.telegram_bot.bot.commands.base.CommandsManager;
@@ -23,6 +24,7 @@ import org.telegram_bot.bot.helpers.TeamImageGenerator;
 import org.telegram_bot.database.Database;
 import org.telegram_bot.database.TeamSlot;
 import org.telegram_bot.database.User;
+import org.telegram_bot.database.utils.LoggerDb;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -52,11 +54,13 @@ public class EditPokemonTeamsCommand extends Command {
         long userId = update.getMessage().getFrom().getId();
         long chatId = update.getMessage().getChatId();
 
-        User user = null;
+        User user;
         try {
             user = db.getUser(userId);
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            LoggerDb.error("Errore durante il recupero dell'utente per il team", e);
+            BotHelper.sendMessage("Errore durante il recupero dell'utente per il team. Si prega di riprovare più tardi", telegramClient, chatId);
+            return;
         }
 
         String trainerName = user.getUsername();
@@ -71,7 +75,7 @@ public class EditPokemonTeamsCommand extends Command {
                 botHelper.sendMessage("Team creato con successo!");
             }
         } catch (SQLException e) {
-            System.err.println("Errore durante la richiesta del team personale: " + e);
+            LoggerDb.error("Errore durante la richiesta del team personale", e);
             botHelper.sendMessage("Errore durante la richiesta del team personale. Riprova più tardi.");
             return;
         }
@@ -87,7 +91,7 @@ public class EditPokemonTeamsCommand extends Command {
                 try {
                     db.updateTeamSlot(userId, i+1, pokemon.id(), pokemon.name());
                 } catch (SQLException e) {
-                    System.err.println("Errore durante la richiesta del team personale: " + e);
+                    LoggerDb.error("Errore durante la creazione random del team personale", e);
                 }
             }
         }
@@ -150,6 +154,7 @@ public class EditPokemonTeamsCommand extends Command {
                             pokemon = PokemonAPI.getInstance().getPokemonByName(String.valueOf(slot.pokemon_id()));
                         } catch (URISyntaxException | InterruptedException | IOException | ExecutionException e) {
                             BotHelper.sendMessage("Il pokemon non esiste", telegramClient, chatId);
+                            LoggerApi.error("Il pokemon richiesto non esiste", e);
                         }
                     }
 
@@ -157,6 +162,7 @@ public class EditPokemonTeamsCommand extends Command {
 
                 } catch (SQLException e) {
                     BotHelper.sendMessage("Errore con il salvataggio del pokemon", telegramClient, chatId);
+                    LoggerDb.error("Errore con il salvataggio del pokemon", e);
                 }
             }
 
@@ -165,7 +171,8 @@ public class EditPokemonTeamsCommand extends Command {
                     ArrayList<TeamSlot> updatedTeam = Database.getInstance().getUserPersonalTeam(userId);
                     updateTeamMessage(telegramClient, chatId, messageId, trainerName, updatedTeam);
                 } catch (SQLException e) {
-                    BotHelper.sendMessage("Errore con il salvataggio del pokemon", telegramClient, chatId);
+                    BotHelper.sendMessage("Errore durante la richiesta del team personale. Riprova più tardi.", telegramClient, chatId);
+                    LoggerDb.error("Errore durante la richiesta del team personale", e);
                 }
             }
 
@@ -194,6 +201,7 @@ public class EditPokemonTeamsCommand extends Command {
                     BotHelper.sendMessage("✅ Slot " + slotPosition + " liberato!", telegramClient, chatId);
                 } catch (SQLException e) {
                     BotHelper.sendMessage("Errore con il salvataggio del pokemon", telegramClient, chatId);
+                    LoggerDb.error("Errore con il salvataggio del pokemon", e);
                 }
             }
 
@@ -213,12 +221,14 @@ public class EditPokemonTeamsCommand extends Command {
                             pokemon = PokemonAPI.getInstance().getPokemonByName(String.valueOf(slot.pokemon_id()));
                         } catch (URISyntaxException | InterruptedException | IOException | ExecutionException e) {
                             BotHelper.sendMessage("Il pokemon non esiste", telegramClient, chatId);
+                            LoggerApi.error("Il pokemon richiesto non esiste", e);
                         }
                     }
 
                     updateSinglePokemonMessage(telegramClient, chatId, messageId, trainerName, slotPosition, pokemon);
                 } catch (SQLException e) {
-                    throw new RuntimeException(e);
+                    BotHelper.sendMessage("Errore durante la richiesta del team personale. Riprova più tardi.", telegramClient, chatId);
+                    LoggerDb.error("Errore durante la richiesta del team personale", e);
                 }
             }
         }
@@ -266,8 +276,10 @@ public class EditPokemonTeamsCommand extends Command {
                     BotHelper.sendMessage("✅ Slot " + slotPosition + " aggiornato con " + StringUtils.capitalize(pokemon.name()) + "!", telegramClient, chatId);
                 } catch (RuntimeException | InterruptedException | URISyntaxException | IOException | ExecutionException e) {
                     BotHelper.sendMessage("Il pokemon non esiste", telegramClient, chatId);
+                    LoggerApi.error("Il pokemon richiesto non esiste", e);
                 } catch (SQLException e) {
-                    BotHelper.sendMessage("Errore con il salvataggio del pokemon", telegramClient, chatId);
+                    BotHelper.sendMessage("Errore durante il salvataggio del pokemon. Riprova più tardi.", telegramClient, chatId);
+                    LoggerDb.error("Errore durante il salvataggio del pokemon", e);
                 }
             }
         }

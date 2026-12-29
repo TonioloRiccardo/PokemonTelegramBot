@@ -10,11 +10,16 @@ import org.telegram_bot.bot.commands.pokemon_user.EditUserCommand;
 import org.telegram_bot.bot.commands.utils.HelpCommand;
 import org.telegram_bot.bot.commands.pokemon_utils.PokemonInfoCommand;
 import org.telegram_bot.bot.helpers.BotHelper;
+import org.telegram_bot.bot.utils.LoggerBot;
+import org.telegram_bot.database.Database;
+import org.telegram_bot.database.User;
+import org.telegram_bot.database.utils.LoggerDb;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -32,11 +37,11 @@ public class CommandsManager {
         // Registri i comandi una volta sola
         registerCommand(new HelpCommand(this));
         registerCommand(new PokemonInfoCommand());
-        registerCommand(new CreateUserCommand());
+        //registerCommand(new CreateUserCommand());
         registerCommand(new EditUserCommand());
         registerCommand(new EditPokemonTeamsCommand());
 
-        exportBotFatherCommands();
+        //exportBotFatherCommands();
     }
 
     public Map<String, Command> getCommands() {
@@ -51,8 +56,24 @@ public class CommandsManager {
         long chatId = update.getMessage().getChatId();
         String input = update.getMessage().getText();
 
+        long userId = update.getMessage().getFrom().getId();
+        String username = update.getMessage().getFrom().getUserName();
+        if (username == null || username.isBlank()) {
+            username = update.getMessage().getFrom().getFirstName();
+        }
+
+        User user = null;
+        try {
+            Database.getInstance().ensureUserExists(userId, username);
+            user = Database.getInstance().getUser(userId);
+        } catch (SQLException e) {
+            LoggerDb.error("Non è stato possibile recuperare o creare l'utente", e);
+        }
+
+
         if (input == null || input.trim().isEmpty()) {
             BotHelper.sendMessage("Comando vuoto", telegramClient, chatId);
+            LoggerBot.info(user, "Comando vuoto");
             return;
         }
 
@@ -66,6 +87,7 @@ public class CommandsManager {
             if (!commandPhrase.startsWith("/") || commandPhrase.equals("/empty")) {
                 Command command = commands.get(pending.command());
                 if (command != null) {
+                    LoggerBot.infoPending(user, command.commandPhrase, pending.action(), commandPhrase);
                     command.runPending(telegramClient, update, pending.action(), parts);
                 }
                 return;
@@ -75,17 +97,33 @@ public class CommandsManager {
         Command command = commands.get(commandPhrase);
         if (command == null) {
             BotHelper.sendMessage("Comando non riconosciuto: " + commandPhrase, telegramClient, chatId);
+            LoggerBot.info(user, "Comando non riconosciuto (" + commandPhrase + ")");
             return;
         }
 
         // Prende tutto ciò che viene dopo la prima parola (se non c'è nulla, restituisce array vuoto)
         String[] args = Arrays.copyOfRange(parts, 1, parts.length);
 
+        LoggerBot.info(user, input);
         command.run(telegramClient, update, args);
     }
 
     public void handleCallback(Update update, String callbackData) throws TelegramApiException {
         long chatId = update.getCallbackQuery().getMessage().getChatId();
+
+        long userId = update.getCallbackQuery().getFrom().getId();
+        String username = update.getCallbackQuery().getFrom().getUserName();
+        if (username == null || username.isBlank()) {
+            username = update.getCallbackQuery().getFrom().getFirstName();
+        }
+
+        User user = null;
+        try {
+            Database.getInstance().ensureUserExists(userId, username);
+            user = Database.getInstance().getUser(userId);
+        } catch (SQLException e) {
+            LoggerDb.error("Non è stato possibile recuperare o creare l'utente", e);
+        }
 
         pendingCommands.remove(chatId);
 
@@ -100,11 +138,13 @@ public class CommandsManager {
 
         Command command = commands.get(data[0].toLowerCase());
         if (command != null) {
+            LoggerBot.infoCallback(user, command.commandPhrase, data[1]);
             command.runCallback(telegramClient, update, data[1]);
         }
     }
 
     public static void addPendingCommands(long chatId, String commandPhrase, String commandAction) {
+        LoggerBot.infoAddedPending(chatId, commandPhrase, commandAction);
         pendingCommands.put(chatId, new CommandAction(commandPhrase, commandAction));
     }
 
@@ -125,9 +165,9 @@ public class CommandsManager {
         Path filePath = Path.of("botfather_commands.txt");
         try {
             Files.writeString(filePath, sb.toString(), StandardCharsets.UTF_8);
-            System.out.println("Comandi per BotFather salvati in: " + filePath.toAbsolutePath());
+            LoggerBot.info("Comandi per BotFather salvati in: " + filePath.toAbsolutePath());
         } catch (IOException e) {
-            System.err.println("Errore durante il salvataggio dei comandi: " + e.getMessage());
+            LoggerBot.error("Errore durante il salvataggio dei comandi", e);
         }
     }
 }

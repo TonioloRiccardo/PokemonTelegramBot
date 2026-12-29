@@ -12,6 +12,7 @@ import org.telegram_bot.bot.commands.base.CommandsManager;
 import org.telegram_bot.bot.helpers.BotHelper;
 import org.telegram_bot.database.Database;
 import org.telegram_bot.database.User;
+import org.telegram_bot.database.utils.LoggerDb;
 
 import java.sql.SQLException;
 
@@ -30,18 +31,10 @@ public class EditUserCommand extends Command {
 
         Database db = Database.getInstance();
         User user;
-
         try {
-            if(db.existUser(userId)) {
-                user = db.getUser(userId);
-            }
-            else
-            {
-                BotHelper.sendMessage("L'utente non esiste. Usa /createuser per inizializzarlo", telegramClient, chatId);
-                return;
-            }
+            user = db.getUser(userId);
         } catch (SQLException e) {
-            System.err.println("Errore durante il recupero dell'utente per la modifica: " + e);
+            LoggerDb.error("Errore durante il recupero dell'utente per la modifica", e);
             BotHelper.sendMessage("Errore durante il recupero dell'utente per la modifica. Si prega di riprovare più tardi", telegramClient, chatId);
             return;
         }
@@ -71,14 +64,16 @@ public class EditUserCommand extends Command {
     @Override
     public void runCallback(TelegramClient telegramClient, Update update, String action) throws TelegramApiException {
         long chatId = update.getCallbackQuery().getMessage().getChatId();
-        BotHelper botHelper = new BotHelper(telegramClient, chatId);
+        long userId = update.getCallbackQuery().getFrom().getId();
 
+        BotHelper botHelper = new BotHelper(telegramClient, chatId);
+        Database db = Database.getInstance();
         User user;
         try {
-            user = Database.getInstance().getUser(update.getCallbackQuery().getFrom().getId());
+            user = db.getUser(userId);
         } catch (SQLException e) {
-            System.err.println("Errore durante il recupero dell'utente per la modifica: " + e);
-            botHelper.sendMessage("Errore durante il recupero dell'utente per la modifica. Si prega di riprovare più tardi");
+            LoggerDb.error("Errore durante il recupero dell'utente per la modifica", e);
+            BotHelper.sendMessage("Errore durante il recupero dell'utente per la modifica. Si prega di riprovare più tardi", telegramClient, chatId);
             return;
         }
 
@@ -89,10 +84,10 @@ public class EditUserCommand extends Command {
 //            }
             case ENABLE_BATTLES -> {
                 try {
-                    Database.getInstance().setBattlesEnabled(user.getUserId(), !user.areBattlesEnabled());
+                    db.setBattlesEnabled(user.getUserId(), !user.areBattlesEnabled());
                     botHelper.sendMessage("Battaglie " + (user.areBattlesEnabled() ? "disabilitate!" : "abilitate!"));
                 } catch (SQLException e) {
-                    System.err.println("Errore durante la modifica dello stato di attivazione delle battaglie: " + e);
+                    LoggerDb.error("Errore durante la modifica dello stato di attivazione delle battaglie", e);
                     botHelper.sendMessage("Errore durante la modifica dello stato di attivazione delle battaglie. Si prega di riprovare più tardi");
                 }
             }

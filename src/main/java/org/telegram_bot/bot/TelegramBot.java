@@ -8,7 +8,9 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 import org.telegram_bot.api.PokemonAPI;
 import org.telegram_bot.bot.commands.base.CommandsManager;
+import org.telegram_bot.bot.utils.LoggerBot;
 import org.telegram_bot.configuration.ConfigurationManager;
+import org.telegram_bot.database.Database;
 
 public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
     TelegramClient telegramClient = new OkHttpTelegramClient(ConfigurationManager.getInstance().getBotToken());
@@ -17,7 +19,7 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
     CommandsManager commandsManager = new CommandsManager(telegramClient);
 
     public TelegramBot() {
-        IO.println("Bot avviato correttamente\n");
+        LoggerBot.info("Bot avviato correttamente\n");
     }
 
     @Override
@@ -27,7 +29,7 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
             try {
                 commandsManager.handleInput(update);
             } catch (TelegramApiException e) {
-                System.err.println(e);
+                LoggerBot.error("Errore con telegram", e);
             }
         }
         else if(update.hasCallbackQuery()) {
@@ -36,14 +38,14 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
             try {
                 commandsManager.handleCallback(update, callback.getData());
             } catch (TelegramApiException e) {
-                System.err.println(e);
+                LoggerBot.error("Errore con telegram", e);
             }
         }
     }
 
     public void shutdown() {
-        IO.println("\nSpegnimento bot...");
+        LoggerBot.info("Spegnimento bot...");
         api.shutdown();
-        IO.println("Bot spento");
+        LoggerBot.info("Bot spento");
     }
 }

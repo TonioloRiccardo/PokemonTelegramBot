@@ -7,6 +7,7 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 import org.telegram_bot.api.PokemonAPI;
 import org.telegram_bot.api.records.finals.Pokemon;
+import org.telegram_bot.api.utils.LoggerApi;
 import org.telegram_bot.bot.commands.base.Command;
 import org.telegram_bot.bot.commands.base.CommandParam;
 import org.telegram_bot.bot.commands.base.CommandsManager;
@@ -35,7 +36,6 @@ public class PokemonInfoCommand extends Command {
         BotHelper botHelper = new BotHelper(telegramClient, chatId);
 
         if(args.length <= 0) {
-            IO.println(new MissingArgumentExeption(commandPhrase));
             botHelper.sendMessage("Inserisci un pokemon da cercare (nome/id)");
             CommandsManager.addPendingCommands(update.getMessage().getChatId(), commandPhrase, WAIT_POKEMON);
             return;
@@ -48,8 +48,8 @@ public class PokemonInfoCommand extends Command {
             botHelper.sendMessage(pokemon.toString());
 
         } catch (RuntimeException | InterruptedException | URISyntaxException | IOException | ExecutionException e) {
-            System.err.println(e);
             botHelper.sendMessage("Il pokemon non esiste");
+            LoggerApi.error("Il pokemon richiesto non esiste", e);
         }
     }
 

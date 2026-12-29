@@ -7,6 +7,7 @@ import org.telegram_bot.api.records.response.GenerationResponse.Generation;
 import org.telegram_bot.api.records.finals.Pokemon;
 import org.telegram_bot.api.records.response.PokemonResponse.PokemonResponse;
 import org.telegram_bot.api.records.response.SpeciesResponse.SpeciesResponse;
+import org.telegram_bot.api.utils.LoggerApi;
 import org.telegram_bot.database.TeamSlot;
 
 import java.io.IOException;
@@ -60,7 +61,8 @@ public class PokemonAPI {
 
             long requestEnd = System.nanoTime();
             long elapsedTime = (requestEnd - requestStart) / 1_000_000;
-            IO.println("Request time: " + elapsedTime + " ms \t" + cached.name());
+
+            LoggerApi.cacheHit(key);
 
             return cached;
         }
@@ -93,7 +95,8 @@ public class PokemonAPI {
 
         long requestEnd = System.nanoTime();
         long elapsedTime = (requestEnd - requestStart) / 1_000_000;
-        IO.println("Request time: " + elapsedTime + " ms \t" + speciesResponse.name());
+
+        LoggerApi.request(pokemon.name(), elapsedTime);
 
         return pokemon;
     }

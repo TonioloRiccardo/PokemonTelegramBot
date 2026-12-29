@@ -3,7 +3,9 @@ package org.telegram_bot;
 import org.telegram.telegrambots.longpolling.TelegramBotsLongPollingApplication;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram_bot.bot.TelegramBot;
+import org.telegram_bot.bot.utils.LoggerBot;
 import org.telegram_bot.configuration.ConfigurationManager;
+import org.telegram_bot.utils.LoggerApp;
 
 public class Main {
     static void main() {
@@ -15,7 +17,7 @@ public class Main {
 
 
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                IO.println("Chiusura in corso...");
+                LoggerBot.info("Chiusura in corso...");
                 bot.shutdown();
             }));
 
