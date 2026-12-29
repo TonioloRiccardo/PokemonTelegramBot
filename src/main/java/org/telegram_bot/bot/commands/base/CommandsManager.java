@@ -4,6 +4,7 @@ import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
+import org.telegram_bot.bot.commands.pokemon_battle.JoinBattleCommand;
 import org.telegram_bot.bot.commands.pokemon_teams.EditPokemonTeamsCommand;
 import org.telegram_bot.bot.commands.pokemon_user.CreateUserCommand;
 import org.telegram_bot.bot.commands.pokemon_user.EditUserCommand;
@@ -40,6 +41,7 @@ public class CommandsManager {
         //registerCommand(new CreateUserCommand());
         registerCommand(new EditUserCommand());
         registerCommand(new EditPokemonTeamsCommand());
+        registerCommand(new JoinBattleCommand());
 
         //exportBotFatherCommands();
     }
@@ -84,14 +86,12 @@ public class CommandsManager {
         if(pendingCommands.containsKey(chatId)) {
             CommandAction pending = pendingCommands.remove(chatId);
 
-            if (!commandPhrase.startsWith("/") || commandPhrase.equals("/empty")) {
-                Command command = commands.get(pending.command());
-                if (command != null) {
-                    LoggerBot.infoPending(user, command.commandPhrase, pending.action(), commandPhrase);
-                    command.runPending(telegramClient, update, pending.action(), parts);
-                }
-                return;
+            Command command = commands.get(pending.command());
+            if (command != null) {
+                LoggerBot.infoPending(user, command.commandPhrase, pending.action(), commandPhrase);
+                command.runPending(telegramClient, update, pending.action(), parts);
             }
+            return;
         }
 
         Command command = commands.get(commandPhrase);
@@ -146,6 +146,10 @@ public class CommandsManager {
     public static void addPendingCommands(long chatId, String commandPhrase, String commandAction) {
         LoggerBot.infoAddedPending(chatId, commandPhrase, commandAction);
         pendingCommands.put(chatId, new CommandAction(commandPhrase, commandAction));
+    }
+
+    public static void removePendingCommands(long chatId) {
+        pendingCommands.remove(chatId);
     }
 
     private void exportBotFatherCommands() {

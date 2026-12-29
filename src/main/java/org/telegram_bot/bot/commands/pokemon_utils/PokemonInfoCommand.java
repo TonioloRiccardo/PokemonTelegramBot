@@ -44,7 +44,7 @@ public class PokemonInfoCommand extends Command {
         try {
             Pokemon pokemon = api.getPokemonByName(args[0]);
 
-            botHelper.sendImageFromUrl(pokemon.sprite_url());
+            botHelper.sendImageFromBuffered(pokemon.sprite());
             botHelper.sendMessage(pokemon.toString());
 
         } catch (RuntimeException | InterruptedException | URISyntaxException | IOException | ExecutionException e) {

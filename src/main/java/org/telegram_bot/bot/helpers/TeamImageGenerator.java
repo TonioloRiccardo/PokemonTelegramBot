@@ -29,37 +29,6 @@ public class TeamImageGenerator {
     private static final int ROWS = 3;
     private static final int GAP = 20;
 
-    private static final int MAX_SPRITE_CACHE = 42;
-
-    private static final Map<String, BufferedImage> SPRITE_CACHE = Collections.synchronizedMap(
-            new LinkedHashMap<>(16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> eldest) {
-                    return size() > MAX_SPRITE_CACHE;
-                }
-            }
-    );
-
-    private static BufferedImage loadSprite(String url) {
-        if (url == null || url.isBlank()) return null;
-
-        BufferedImage cached = SPRITE_CACHE.get(url);
-        if (cached != null) {
-            return cached;
-        }
-
-        try {
-            BufferedImage downloaded = ImageIO.read(URI.create(url).toURL());
-            if (downloaded != null) {
-                SPRITE_CACHE.put(url, downloaded);
-            }
-            return downloaded;
-        } catch (Exception e) {
-            System.err.println("Errore caricamento sprite: " + url);
-            return null;
-        }
-    }
-
     // Palette colori ufficiali/piacevoli per ogni tipo
     private static Color getTypeColor(ElementType type) {
         if (type == null) return new Color(110, 118, 135);
@@ -225,7 +194,7 @@ public class TeamImageGenerator {
         drawSlotBadge(g, x, y, slotNumber, accent);
 
         // Sprite del Pokémon
-        BufferedImage sprite = loadSprite(pokemon.sprite_url());
+        BufferedImage sprite = pokemon.sprite();
         if (sprite != null) {
             int spriteSize = h - 22;
             int sx = x + 38;
@@ -370,7 +339,7 @@ public class TeamImageGenerator {
         g.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 120));
         g.drawRoundRect(artX, artY, artW, artH, 20, 20);
 
-        BufferedImage sprite = loadSprite(pokemon.sprite_url());
+        BufferedImage sprite = pokemon.sprite();
         if (sprite != null) {
             int spriteSize = 250;
             g.drawImage(sprite, artX + (artW - spriteSize) / 2, artY + (artH - spriteSize) / 2, spriteSize, spriteSize, null);

@@ -10,6 +10,8 @@ import org.telegram_bot.api.records.response.SpeciesResponse.SpeciesResponse;
 import org.telegram_bot.api.utils.LoggerApi;
 import org.telegram_bot.database.TeamSlot;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -77,14 +79,18 @@ public class PokemonAPI {
         );
 
         PokemonResponse pokemonResponse = _fPokemonResponse.get();
+        String spriteUrl = pokemonResponse.sprites().other().home().front_default();
+        Future<BufferedImage> fPokemonSprite =  threadPool.submit(loadSprite(spriteUrl));
+
         Generation generationResponse = _fGenerationResponse.get();
+        BufferedImage bufferedImage = fPokemonSprite.get();
 
         Pokemon pokemon = new Pokemon(
                 speciesResponse.id(),
                 speciesResponse.name(),
                 pokemonResponse.types(),
                 generationResponse,
-                pokemonResponse.sprites().other().home().front_default(),
+                bufferedImage,
                 new Descriptions(speciesResponse.getItalianDescriptions()),
                 BaseStats.statsFromResponse(pokemonResponse.stats())
         );
@@ -169,6 +175,10 @@ public class PokemonAPI {
 
     private Callable<Generation> apiGenerationRequest(String genName) throws URISyntaxException, IOException, InterruptedException {
         return () -> gson.fromJson(makeApiCall("generation/", genName), Generation.class);
+    }
+
+    private static Callable<BufferedImage> loadSprite(String url) throws URISyntaxException, IOException, InterruptedException {
+        return () -> ImageIO.read(URI.create(url).toURL());
     }
 
     public void shutdown() {
