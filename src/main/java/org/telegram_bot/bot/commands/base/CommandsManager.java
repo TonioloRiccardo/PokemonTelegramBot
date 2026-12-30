@@ -4,6 +4,7 @@ import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
+import org.telegram_bot.bot.commands.pokemon_battle.BattleCommand;
 import org.telegram_bot.bot.commands.pokemon_battle.JoinBattleCommand;
 import org.telegram_bot.bot.commands.pokemon_teams.EditPokemonTeamsCommand;
 import org.telegram_bot.bot.commands.pokemon_user.CreateUserCommand;
@@ -42,6 +43,8 @@ public class CommandsManager {
         registerCommand(new EditUserCommand());
         registerCommand(new EditPokemonTeamsCommand());
         registerCommand(new JoinBattleCommand());
+
+        registerCommand(new BattleCommand());
 
         //exportBotFatherCommands();
     }
@@ -95,7 +98,7 @@ public class CommandsManager {
         }
 
         Command command = commands.get(commandPhrase);
-        if (command == null) {
+        if (command == null || !command.canBeCalled) {
             BotHelper.sendMessage("Comando non riconosciuto: " + commandPhrase, telegramClient, chatId);
             LoggerBot.info(user, "Comando non riconosciuto (" + commandPhrase + ")");
             return;
@@ -156,6 +159,8 @@ public class CommandsManager {
         StringBuilder sb = new StringBuilder();
 
         for (Command command : commands.values()) {
+            if(!command.canBeCalled) continue;
+
             String name = command.commandPhrase.startsWith("/")
                     ? command.commandPhrase.substring(1)
                     : command.commandPhrase;

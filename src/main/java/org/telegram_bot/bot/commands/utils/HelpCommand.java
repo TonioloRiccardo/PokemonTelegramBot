@@ -15,7 +15,7 @@ public class HelpCommand extends Command {
     CommandsManager commandsManager;
 
     public HelpCommand(CommandsManager commandsManager) {
-        super("/help");
+        super("/help", true);
         this.commandsManager = commandsManager;
     }
 

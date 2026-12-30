@@ -2,8 +2,9 @@ package org.telegram_bot.bot.helpers;
 
 import org.apache.commons.lang3.StringUtils;
 import org.telegram_bot.api.records.finals.ElementType;
-import org.telegram_bot.bot.commands.pokemon_battle.BattleSession;
-import org.telegram_bot.bot.commands.pokemon_battle.PokemonBattle;
+import org.telegram_bot.bot.battle.BattleSession;
+import org.telegram_bot.bot.battle.PokemonBattle;
+import org.telegram_bot.bot.battle.TurnResult;
 import org.telegram_bot.database.User;
 
 import javax.imageio.ImageIO;
@@ -83,15 +84,13 @@ public class BattleImageGenerator {
      * Genera l'immagine della battaglia vista da 'viewer' come BufferedImage.
      */
     public static BufferedImage renderBattle(BattleSession session, User viewer) {
-        boolean viewerIsPlayer1 = viewer.getUserId() == session.user1.getUserId();
+        boolean viewerIsPlayer1 = viewer.getUserId() == session.player1.getUserId();
 
-        User playerUser = viewerIsPlayer1 ? session.user1 : session.user2;
-        User opponentUser = viewerIsPlayer1 ? session.user2 : session.user1;
+        User playerUser = viewerIsPlayer1 ? session.player1 : session.player2;
+        User opponentUser = viewerIsPlayer1 ? session.player2 : session.player1;
 
         PokemonBattle playerPokemon = viewerIsPlayer1 ? session.getActivePokemon1() : session.getActivePokemon2();
         PokemonBattle opponentPokemon = viewerIsPlayer1 ? session.getActivePokemon2() : session.getActivePokemon1();
-
-        boolean isViewerTurn = session.getActivePlayer().getUserId() == viewer.getUserId();
 
         BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
@@ -139,10 +138,14 @@ public class BattleImageGenerator {
                 playerPokemon, true);
 
         // 7. Barra inferiore moderna (stato del turno)
-        String statusText = isViewerTurn
-                ? "Cosa farà " + formatPokemonName(playerPokemon.getName()) + "?"
-                : "In attesa della mossa di " + formatUsername(opponentUser.getUsername()) + "...";
-        drawBottomBar(g, 36, 598, WIDTH - 72, 88, statusText, isViewerTurn, playerAccent);
+        TurnResult turnState = session.getTurnState(playerUser.getUserId());
+        String statusText = switch (turnState) {
+            case WAITING -> "Cosa farà " + formatPokemonName(playerPokemon.getName()) + "?";
+            case WAITING_OPPONENT -> "In attesa della mossa di " + formatUsername(opponentUser.getUsername()) + "...";
+            case TURN_COMPLETED -> "Turno completato!";
+            default -> "Cosa farà " + formatPokemonName(playerPokemon.getName()) + "?";
+        };
+        drawBottomBar(g, 36, 598, WIDTH - 72, 88, statusText, turnState, playerAccent);
 
         g.dispose();
         return image;
@@ -467,7 +470,7 @@ public class BattleImageGenerator {
     }
 
     private static void drawBottomBar(Graphics2D g, int x, int y, int w, int h,
-                                      String message, boolean isViewerTurn, Color accent) {
+                                      String message, TurnResult result, Color accent) {
         Shape bar = new RoundRectangle2D.Float(x, y, w, h, 24, 24);
 
         // Ombra esterna leggera
@@ -498,11 +501,32 @@ public class BattleImageGenerator {
         g.drawString(message, x + 36, textY);
 
         // Pillola stato turno con pallino indicatore
-        String badgeText = isViewerTurn ? "TUO TURNO" : "ATTESA";
-        Color badgeBg = isViewerTurn
-                ? withAlpha(accent, 195)
-                : new Color(100, 116, 139, 145);
-        Color dotColor = isViewerTurn ? new Color(134, 239, 172) : new Color(203, 213, 225);
+        String badgeText;
+        Color badgeBg;
+        Color dotColor;
+
+        switch (result) {
+            case WAITING -> {
+                badgeText = "TUO TURNO";
+                badgeBg = withAlpha(accent, 195);
+                dotColor = new Color(134, 239, 172); // verde
+            }
+            case WAITING_OPPONENT -> {
+                badgeText = "ATTESA";
+                badgeBg = new Color(100, 116, 139, 145);
+                dotColor = new Color(253, 224, 71); // giallo
+            }
+            case TURN_COMPLETED -> {
+                badgeText = "COMPLETATO";
+                badgeBg = new Color(34, 197, 94, 170);
+                dotColor = Color.WHITE;
+            }
+            default -> {
+                badgeText = "—";
+                badgeBg = new Color(100, 116, 139, 145);
+                dotColor = new Color(203, 213, 225);
+            }
+        }
 
         g.setFont(FONT_BOLD.deriveFont(14f));
         FontMetrics bfm = g.getFontMetrics();

@@ -18,7 +18,7 @@ import java.sql.SQLException;
 
 public class EditUserCommand extends Command {
     public EditUserCommand() {
-        super("/edituser");
+        super("/edituser", true);
     }
 
 //    private static final String EDIT_USERNAME = "edit_username";

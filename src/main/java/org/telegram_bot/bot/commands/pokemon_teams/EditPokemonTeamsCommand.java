@@ -38,7 +38,7 @@ import java.util.concurrent.ExecutionException;
 
 public class EditPokemonTeamsCommand extends Command {
     public EditPokemonTeamsCommand() {
-        super("/editteam");
+        super("/editteam", true);
     }
 
     private static final String OPEN_EDIT_POKEMON = "open_edit_pokemon";

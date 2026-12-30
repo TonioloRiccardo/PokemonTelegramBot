@@ -8,9 +8,11 @@ import java.util.List;
 
 public abstract class Command {
     public final String commandPhrase;
+    public final boolean canBeCalled;
 
-    public Command(String commandPhrase) {
+    public Command(String commandPhrase, boolean canBeCalled) {
         this.commandPhrase = commandPhrase;
+        this.canBeCalled = canBeCalled;
     }
 
     public abstract void run(TelegramClient telegramClient, Update update, String[] args) throws TelegramApiException;

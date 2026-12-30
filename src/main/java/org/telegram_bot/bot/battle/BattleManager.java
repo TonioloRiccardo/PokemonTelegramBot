@@ -1,4 +1,4 @@
-package org.telegram_bot.bot.commands.pokemon_battle;
+package org.telegram_bot.bot.battle;
 
 import org.telegram_bot.database.User;
 
@@ -32,7 +32,7 @@ public class BattleManager {
     }
 
     public void endBattle(BattleSession session) {
-        activeBattles.remove(session.user1.getUserId());
-        activeBattles.remove(session.user2.getUserId());
+        activeBattles.remove(session.player1.getUserId());
+        activeBattles.remove(session.player2.getUserId());
     }
 }

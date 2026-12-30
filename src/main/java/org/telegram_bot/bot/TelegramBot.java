@@ -12,11 +12,16 @@ import org.telegram_bot.bot.utils.LoggerBot;
 import org.telegram_bot.configuration.ConfigurationManager;
 import org.telegram_bot.database.Database;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
     TelegramClient telegramClient = new OkHttpTelegramClient(ConfigurationManager.getInstance().getBotToken());
     PokemonAPI api = PokemonAPI.getInstance();
 
     CommandsManager commandsManager = new CommandsManager(telegramClient);
+
+    ExecutorService threadPool = Executors.newFixedThreadPool(8);
 
     public TelegramBot() {
         LoggerBot.info("Bot avviato correttamente\n");
@@ -26,26 +31,31 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
     public void consume(Update update) {
         // We check if the update has a message and the message has text
         if (update.hasMessage() && update.getMessage().hasText()) {
-            try {
-                commandsManager.handleInput(update);
-            } catch (TelegramApiException e) {
-                LoggerBot.error("Errore con telegram", e);
-            }
+            threadPool.submit(() -> {
+                try {
+                    commandsManager.handleInput(update);
+                } catch (TelegramApiException e) {
+                    LoggerBot.error("Errore con telegram", e);
+                }
+            });
         }
         else if(update.hasCallbackQuery()) {
             CallbackQuery callback = update.getCallbackQuery();
 
-            try {
-                commandsManager.handleCallback(update, callback.getData());
-            } catch (TelegramApiException e) {
-                LoggerBot.error("Errore con telegram", e);
-            }
+            threadPool.submit(() -> {
+                try {
+                    commandsManager.handleCallback(update, callback.getData());
+                } catch (TelegramApiException e) {
+                    LoggerBot.error("Errore con telegram", e);
+                }
+            });
         }
     }
 
     public void shutdown() {
         LoggerBot.info("Spegnimento bot...");
         api.shutdown();
+        threadPool.shutdown();
         LoggerBot.info("Bot spento");
     }
 }

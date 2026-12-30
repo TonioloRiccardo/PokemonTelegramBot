@@ -22,7 +22,7 @@ import java.util.concurrent.ExecutionException;
 public class PokemonInfoCommand extends Command {
 
     public PokemonInfoCommand() {
-        super("/info");
+        super("/info", true);
     }
 
     private final PokemonAPI api = PokemonAPI.getInstance();

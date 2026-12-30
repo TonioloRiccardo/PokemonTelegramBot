@@ -13,7 +13,7 @@ import java.sql.SQLException;
 public class CreateUserCommand extends Command {
 
     public CreateUserCommand() {
-        super("/createuser");
+        super("/createuser", true);
     }
 
     @Override

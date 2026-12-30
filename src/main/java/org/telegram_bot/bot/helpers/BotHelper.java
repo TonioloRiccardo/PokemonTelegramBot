@@ -46,20 +46,16 @@ public class BotHelper {
     }
 
     public static void sendImageFromBuffered(BufferedImage image, TelegramClient telegramClient, long chatId) throws TelegramApiException {
-        try (ByteArrayOutputStream os = new ByteArrayOutputStream()) {
-            // 1. Scrive la BufferedImage nello stream in formato PNG (o "jpg")
+        try {
+            ByteArrayOutputStream os = new ByteArrayOutputStream();
             ImageIO.write(image, "png", os);
 
-            // 2. Crea l'InputStream dai byte generati in memoria
-            try (InputStream is = new ByteArrayInputStream(os.toByteArray())) {
-                // Use the builder to set required fields: chatId and photo
-                SendPhoto sendPhotoRequest = SendPhoto.builder()
-                        .chatId(chatId)
-                        .photo(new InputFile(is, "image.png"))
-                        .build();
+            SendPhoto request = SendPhoto.builder()
+                    .chatId(chatId)
+                    .photo(new InputFile(new ByteArrayInputStream(os.toByteArray()), "image.png"))
+                    .build();
 
-                telegramClient.execute(sendPhotoRequest);
-            }
+            telegramClient.execute(request);
         } catch (IOException e) {
             LoggerBot.error("Impossibile inviare l'immagine", e);
         }

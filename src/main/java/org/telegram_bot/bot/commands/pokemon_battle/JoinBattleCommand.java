@@ -3,17 +3,17 @@ package org.telegram_bot.bot.commands.pokemon_battle;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
-import org.telegram_bot.api.records.finals.Pokemon;
+import org.telegram_bot.bot.battle.BattleManager;
+import org.telegram_bot.bot.battle.BattleMessages;
+import org.telegram_bot.bot.battle.BattleSession;
 import org.telegram_bot.bot.commands.base.Command;
 import org.telegram_bot.bot.commands.base.CommandsManager;
-import org.telegram_bot.bot.helpers.BattleImageGenerator;
 import org.telegram_bot.bot.helpers.BotHelper;
 import org.telegram_bot.bot.utils.LoggerBot;
 import org.telegram_bot.database.Database;
 import org.telegram_bot.database.User;
 import org.telegram_bot.database.utils.LoggerDb;
 
-import java.awt.image.BufferedImage;
 import java.sql.SQLException;
 import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 public class JoinBattleCommand extends Command {
 
     public JoinBattleCommand() {
-        super("/joinbattle");
+        super("/joinbattle", true);
     }
 
     private static final String WAITING_PLAYERS = "waiting_players";
@@ -66,13 +66,11 @@ public class JoinBattleCommand extends Command {
             BotHelper.sendMessage("Player1 - Connesso con " + user2.getUsername(), telegramClient, user1.getUserId());
             BotHelper.sendMessage("Player2 - Connesso con " + user1.getUsername(), telegramClient, user2.getUserId());
 
+            CommandsManager.addPendingCommands(user1.getUserId(), "/battle", BattleCommand.IN_BATTLE);
+            CommandsManager.addPendingCommands(user2.getUserId(), "/battle", BattleCommand.IN_BATTLE);
+
             BattleSession session = BattleManager.getInstance().startBattle(user1, user2);
-
-            BufferedImage imgPlayer1 = BattleImageGenerator.renderBattle(session, user1);
-            BufferedImage imgPlayer2 = BattleImageGenerator.renderBattle(session, user2);
-
-            BotHelper.sendImageFromBuffered(imgPlayer1, telegramClient, user1.getUserId());
-            BotHelper.sendImageFromBuffered(imgPlayer2, telegramClient, user2.getUserId());
+            BattleMessages.createBattleMessage(telegramClient, session);
         }
     }
 
@@ -92,6 +90,7 @@ public class JoinBattleCommand extends Command {
             }
         }
     }
+
 
     @Override
     public String description() {
